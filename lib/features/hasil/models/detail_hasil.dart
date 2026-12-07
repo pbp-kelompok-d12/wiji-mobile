@@ -26,6 +26,47 @@ class PengukuranUnsurHara {
   }
 }
 
+class TemuanKontaminan {
+  const TemuanKontaminan({
+    required this.id,
+    required this.jenisId,
+    required this.nama,
+    required this.status,
+    required this.statusLabel,
+    required this.nilai,
+    required this.satuan,
+    required this.batasDeteksi,
+    required this.metode,
+    required this.catatan,
+  });
+
+  final int id;
+  final int jenisId;
+  final String nama;
+  final String status;
+  final String statusLabel;
+  final String? nilai;
+  final String satuan;
+  final String? batasDeteksi;
+  final String metode;
+  final String catatan;
+
+  factory TemuanKontaminan.fromJson(Map<String, dynamic> json) {
+    return TemuanKontaminan(
+      id: json['id'] as int,
+      jenisId: json['kontaminan'] as int,
+      nama: json['kontaminan_nama'] as String,
+      status: json['status'] as String,
+      statusLabel: json['status_label'] as String,
+      nilai: json['nilai']?.toString(),
+      satuan: json['satuan'] as String,
+      batasDeteksi: json['batas_deteksi']?.toString(),
+      metode: json['metode'] as String,
+      catatan: json['catatan'] as String,
+    );
+  }
+}
+
 class DetailHasil {
   const DetailHasil({
     required this.hasil,
@@ -35,6 +76,7 @@ class DetailHasil {
     required this.catatan,
     required this.adaDokumen,
     required this.unsurHara,
+    this.kontaminan = const [],
     this.bolehUbahMandiri = false,
   });
 
@@ -45,6 +87,7 @@ class DetailHasil {
   final String catatan;
   final bool adaDokumen;
   final List<PengukuranUnsurHara> unsurHara;
+  final List<TemuanKontaminan> kontaminan;
   final bool bolehUbahMandiri;
 
   factory DetailHasil.fromJson(Map<String, dynamic> json) {
@@ -60,6 +103,10 @@ class DetailHasil {
       catatan: (json['catatan'] as String?) ?? '',
       adaDokumen: json['ada_dokumen'] as bool,
       bolehUbahMandiri: json['boleh_ubah_mandiri'] == true,
+      kontaminan: [
+        for (final item in json['contaminant_findings'] as List? ?? [])
+          TemuanKontaminan.fromJson(Map<String, dynamic>.from(item as Map)),
+      ],
       unsurHara: [
         for (final item in json['nutrient_measurements'] as List)
           PengukuranUnsurHara.fromJson(Map<String, dynamic>.from(item as Map)),

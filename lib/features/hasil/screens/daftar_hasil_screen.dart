@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/hasil/screens/form_hasil_mandiri_screen.dart';
 import 'package:wiji_mobile/features/hasil/screens/kelola_unsur_hara_screen.dart';
+import 'package:wiji_mobile/features/hasil/screens/kelola_kontaminan_screen.dart';
 
 class DaftarHasilScreen extends StatefulWidget {
   const DaftarHasilScreen({super.key});
@@ -150,6 +151,21 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
     if (!mounted) return;
     await _muat(pilihId: detail.hasil.id);
   }
+
+  Future<void> _bukaKontaminan(DetailHasil detail) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => KelolaKontaminanScreen(
+          detail: detail,
+          service: _service,
+          bolehKelola: detail.bolehUbahMandiri,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _muat(pilihId: detail.hasil.id);
+  }
+
 
   void _pilihLahan(String id) {
     if (_lahanId == id) return;
@@ -324,6 +340,17 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     RingkasanHasil(detail: detail),
+                    TextButton(
+                      onPressed: _menghapus
+                          ? null
+                          : () => _bukaKontaminan(detail),
+                      child: Text(
+                        detail.bolehUbahMandiri
+                            ? 'Kelola kontaminan'
+                            : 'Lihat temuan kontaminan',
+                      ),
+                    ),
+                    
                     if (detail.bolehUbahMandiri) ...[
                       const SizedBox(height: 16),
                       Wrap(

@@ -99,4 +99,36 @@ class HasilService {
     await _api.delete('unsur-hara/$pengukuranId/');
   }
 
+  Future<Map<int, String>> jenisKontaminan() async {
+    final respons = await _api.get('hasil/jenis-kontaminan/');
+    if (respons is! List) {
+      throw ApiException('Daftar jenis kontaminan tidak dapat dibaca.');
+    }
+
+    return {
+      for (final item in respons) item['id'] as int: item['nama'] as String,
+    };
+  }
+
+  Future<TemuanKontaminan> simpanKontaminan({
+    required int hasilId,
+    required Map<String, Object?> data,
+    int? temuanId,
+  }) async {
+    final respons = temuanId == null
+        ? await _api.post('hasil/$hasilId/kontaminan/', body: data)
+        : await _api.patch('kontaminan/$temuanId/', body: data);
+
+    if (respons is! Map) {
+      throw ApiException('Respons temuan kontaminan tidak dapat dibaca.');
+    }
+
+    return TemuanKontaminan.fromJson(Map<String, dynamic>.from(respons));
+  }
+
+  Future<void> hapusKontaminan(int temuanId) async {
+    await _api.delete('kontaminan/$temuanId/');
+  }
+
+
 }
