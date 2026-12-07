@@ -95,6 +95,24 @@ void main() {
     );
   });
 
+  test('pesan error bisa diambil per field buat form', () async {
+    final api = clientWith(
+      (_) async => json({
+        'email': ['Email ini sudah terdaftar.'],
+        'password1': ['Terlalu pendek.', 'Harus ada angka.'],
+      }, 400),
+    );
+
+    try {
+      await api.post('auth/register/', body: {});
+      fail('harusnya error');
+    } on ApiException catch (e) {
+      expect(e.pesanField('email'), 'Email ini sudah terdaftar.');
+      expect(e.pesanField('password1'), 'Terlalu pendek. Harus ada angka.');
+      expect(e.pesanField('username'), isNull);
+    }
+  });
+
   test('error detail DRF dipakai apa adanya', () async {
     final api = clientWith((_) async => json({'detail': 'Masuk dulu.'}, 401));
 
