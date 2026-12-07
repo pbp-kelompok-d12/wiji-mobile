@@ -224,15 +224,9 @@ class _SkalaPh extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 3),
-                        Expanded(
-                          flex: 30,
-                          child: ColoredBox(
-                            color: Color.lerp(
-                              WijiColors.moss,
-                              WijiColors.mint,
-                              0.5,
-                            )!,
-                          ),
+                        const SizedBox(
+                          width: 3,
+                          child: ColoredBox(color: WijiColors.mint),
                         ),
                         const SizedBox(width: 3),
                         Expanded(
