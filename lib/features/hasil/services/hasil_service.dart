@@ -1,4 +1,5 @@
 import 'package:wiji_mobile/core/api/api_client.dart';
+import 'package:wiji_mobile/features/hasil/models/detail_hasil.dart';
 import 'package:wiji_mobile/features/hasil/models/hasil_pemeriksaan.dart';
 
 class HasilService {
@@ -29,5 +30,17 @@ class HasilService {
       for (final item in data)
         HasilPemeriksaan.fromJson(Map<String, dynamic>.from(item as Map)),
     ];
+  }
+
+  Future<DetailHasil> detail(int id) async {
+    final data = await _api.get('hasil/$id/');
+
+    if (data is! Map) {
+      throw ApiException(
+        'Detail hasil pemeriksaan tidak dapat dibaca. Coba lagi.',
+      );
+    }
+
+    return DetailHasil.fromJson(Map<String, dynamic>.from(data));
   }
 }

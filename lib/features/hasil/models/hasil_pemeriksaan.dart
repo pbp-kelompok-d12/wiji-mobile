@@ -32,12 +32,8 @@ class HasilPemeriksaan {
       asalLabel: json['asal_label'] as String,
       statusHasil: json['status_hasil'] as String,
       statusHasilLabel: json['status_hasil_label'] as String,
-      tanggalPemeriksaan: DateTime.parse(
-        json['tanggal_pemeriksaan'] as String,
-      ),
-      ph: json['ph'] == null
-          ? null
-          : double.parse(json['ph'].toString()),
+      tanggalPemeriksaan: DateTime.parse(json['tanggal_pemeriksaan'] as String),
+      ph: json['ph'] == null ? null : double.parse(json['ph'].toString()),
       sumber: (json['sumber'] as String?) ?? '',
     );
   }
@@ -45,6 +41,5 @@ class HasilPemeriksaan {
   String get namaLahanTampilan =>
       lahanNama.trim().isEmpty ? 'Lahan tanpa nama' : lahanNama;
 
-  String get phTampilan =>
-      ph == null ? 'Belum diisi' : ph!.toStringAsFixed(2);
+  String get phTampilan => ph == null ? 'Belum diisi' : ph!.toStringAsFixed(2);
 }
