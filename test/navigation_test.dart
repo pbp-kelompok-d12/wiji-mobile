@@ -5,6 +5,7 @@ import 'package:wiji_mobile/features/home/screens/home_screen.dart';
 import 'package:wiji_mobile/features/home/tab_utama.dart';
 import 'package:wiji_mobile/features/home/widgets/nav_bawah.dart';
 import 'package:wiji_mobile/features/lahan/screens/daftar_lahan_screen.dart';
+import 'package:wiji_mobile/features/pemeriksaan/screens/form_pesanan_screen.dart';
 import 'package:wiji_mobile/main.dart';
 
 import 'helpers/server_palsu.dart';
@@ -94,13 +95,14 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
-  testWidgets('tombol pintas beranda pindah ke tab pesanan', (tester) async {
+  testWidgets('tombol pintas beranda buka form pesan', (tester) async {
     await pumpApp(tester);
 
     await tester.tap(find.text('Pesan periksa'));
     await tester.pumpAndSettle();
 
-    expect(judul('Pesanan kamu.'), findsOneWidget);
+    expect(find.byType(FormPesananScreen), findsOneWidget);
+    expect(find.text('LANGKAH 1 DARI 3'), findsOneWidget);
   });
 
   testWidgets('avatar beranda buka akun, kembali balik ke beranda', (

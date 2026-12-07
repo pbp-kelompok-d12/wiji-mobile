@@ -12,6 +12,8 @@ import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/home/screens/shell_utama.dart';
 import 'package:wiji_mobile/features/home/tab_utama.dart';
 import 'package:wiji_mobile/features/pemeriksaan/models/pesanan.dart';
+import 'package:wiji_mobile/features/pemeriksaan/screens/detail_pesanan_screen.dart';
+import 'package:wiji_mobile/features/pemeriksaan/screens/form_pesanan_screen.dart';
 import 'package:wiji_mobile/features/pemeriksaan/services/pesanan_service.dart';
 
 /// Beranda pemilik lahan: sapaan, pesanan pemeriksaan yang lagi jalan,
@@ -45,6 +47,23 @@ class _HomeScreenState extends State<HomeScreen> {
     } on ApiException {
       // Pesannya udah ditampilin di kartu pesanan.
     }
+  }
+
+  /// Buka detail pesanan yang lagi jalan, atau form pesan kalau belum ada.
+  /// Balik ke beranda, kartunya dimuat ulang biar statusnya kebaru.
+  Future<void> _buka(Pesanan? pesanan) async {
+    final hasil = await Navigator.of(context).push(
+      MaterialPageRoute<Object>(
+        builder: (_) => pesanan == null
+            ? const FormPesananScreen()
+            : DetailPesananScreen(id: pesanan.id, awal: pesanan),
+      ),
+    );
+    if (!mounted) return;
+    if (hasil == FormPesananScreen.keLahan) {
+      ShellUtama.pindahKe(context, TabUtama.lahan);
+    }
+    await _muatUlang();
   }
 
   @override
@@ -88,11 +107,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   final aktif = snapshot.requireData
                       .where((p) => p.status.aktif)
                       .firstOrNull;
-                  return _KartuPesanan(pesanan: aktif);
+                  return _KartuPesanan(
+                    pesanan: aktif,
+                    onTap: () => _buka(aktif),
+                  );
                 },
               ),
               const SizedBox(height: WijiSpacing.md),
-              const _JalanPintas(),
+              _JalanPintas(onPesan: () => _buka(null)),
             ],
           ),
         ),
@@ -121,10 +143,11 @@ class _Kepala extends StatelessWidget {
           'WIJI',
           semanticsLabel: 'Wiji',
           style: TextStyle(
+            fontFamily: WijiFont.judul,
             color: WijiColors.forest,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.5,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
           ),
         ),
         const Spacer(),
@@ -177,20 +200,11 @@ class _Sapaan extends StatelessWidget {
               children: [
                 TextSpan(
                   text: nama == null ? 'kamu.' : '$nama.',
-                  style: const TextStyle(
-                    color: WijiColors.moss,
-                    fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: WijiFont.miring(),
                 ),
               ],
             ),
-            style: const TextStyle(
-              fontSize: 34,
-              height: 1.1,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.7,
-            ),
+            style: WijiFont.display(34, tinggi: 1.1),
           ),
         ),
         const SizedBox(height: 10),
@@ -229,16 +243,17 @@ class _KartuHutan extends StatelessWidget {
 }
 
 class _KartuPesanan extends StatelessWidget {
-  const _KartuPesanan({required this.pesanan});
+  const _KartuPesanan({required this.pesanan, required this.onTap});
 
   /// Pesanan yang lagi jalan. Kosong artinya belum ada.
   final Pesanan? pesanan;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = pesanan;
     return _KartuHutan(
-      onTap: () => ShellUtama.pindahKe(context, TabUtama.pesanan),
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -256,12 +271,7 @@ class _KartuPesanan extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             p?.namaLahan ?? 'Belum ada pemeriksaan yang jalan',
-            style: const TextStyle(
-              color: WijiColors.white,
-              fontSize: 22,
-              height: 1.2,
-              fontWeight: FontWeight.w700,
-            ),
+            style: WijiFont.display(22, warna: WijiColors.white, tinggi: 1.2),
           ),
           const SizedBox(height: 6),
           Text(
@@ -376,7 +386,9 @@ class _KartuGagal extends StatelessWidget {
 }
 
 class _JalanPintas extends StatelessWidget {
-  const _JalanPintas();
+  const _JalanPintas({required this.onPesan});
+
+  final VoidCallback onPesan;
 
   @override
   Widget build(BuildContext context) {
@@ -389,7 +401,7 @@ class _JalanPintas extends StatelessWidget {
             icon: Icons.science_outlined,
             latarIkon: WijiColors.sky,
             warnaIkon: WijiColors.skyDeep,
-            onTap: () => ShellUtama.pindahKe(context, TabUtama.pesanan),
+            onTap: onPesan,
           ),
         ),
         const SizedBox(width: 12),
