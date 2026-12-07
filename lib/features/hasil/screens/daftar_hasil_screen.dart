@@ -14,7 +14,7 @@ import 'package:wiji_mobile/features/hasil/screens/kelola_unsur_hara_screen.dart
 import 'package:wiji_mobile/features/hasil/screens/kelola_kontaminan_screen.dart';
 import 'package:wiji_mobile/core/utils/tanggal.dart';
 import 'package:wiji_mobile/features/hasil/screens/lengkapi_draf_screen.dart';
-
+import 'package:wiji_mobile/core/widgets/pilihan_segmen.dart';
 
 class DaftarHasilScreen extends StatefulWidget {
   const DaftarHasilScreen({super.key});
@@ -95,10 +95,8 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
   Future<void> _bukaFormMandiri({DetailHasil? detail}) async {
     final id = await Navigator.of(context).push<int>(
       MaterialPageRoute(
-        builder: (_) => FormHasilMandiriScreen(
-          service: _service,
-          detailAwal: detail,
-        ),
+        builder: (_) =>
+            FormHasilMandiriScreen(service: _service, detailAwal: detail),
       ),
     );
     if (!mounted || id == null) return;
@@ -136,15 +134,14 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
     try {
       await _service.hapusMandiri(hasil.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Hasil mandiri dihapus.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Hasil mandiri dihapus.')));
       await _muat();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_pesanError(error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_pesanError(error))));
     } finally {
       if (mounted) setState(() => _menghapus = false);
     }
@@ -153,10 +150,8 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
   Future<void> _bukaUnsurHara(DetailHasil detail) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => KelolaUnsurHaraScreen(
-          detail: detail,
-          service: _service,
-        ),
+        builder: (_) =>
+            KelolaUnsurHaraScreen(detail: detail, service: _service),
       ),
     );
     if (!mounted) return;
@@ -176,7 +171,6 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
     if (!mounted) return;
     await _muat(pilihId: detail.hasil.id);
   }
-
 
   void _pilihLahan(String id) {
     if (_lahanId == id) return;
@@ -237,6 +231,7 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
 
     return ModuleScaffold(
       menu: WijiMenu.hasil,
+      aksen: petugas ? 'isianmu.' : null,
       actions: [
         if (pemilik)
           IconButton(
@@ -257,10 +252,8 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
   Future<void> _bukaHasilPetugas(HasilPemeriksaan hasil) async {
     final difinalkan = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => LengkapiDrafScreen(
-          hasilId: hasil.id,
-          service: _service,
-        ),
+        builder: (_) =>
+            LengkapiDrafScreen(hasilId: hasil.id, service: _service),
       ),
     );
     if (!mounted) return;
@@ -280,8 +273,9 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
     }
 
     final draf = _hasil.where((hasil) => hasil.statusHasil == 'draf').toList();
-    final finalisasi =
-        _hasil.where((hasil) => hasil.statusHasil == 'final').toList();
+    final finalisasi = _hasil
+        .where((hasil) => hasil.statusHasil == 'final')
+        .toList();
     final pilihan = _lihatFinal ? finalisasi : draf;
 
     return Align(
@@ -291,37 +285,65 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
-            Wrap(
-              spacing: 8,
-              children: [
-                ChoiceChip(
-                  label: Text('Draf · ${draf.length}'),
-                  selected: !_lihatFinal,
-                  onSelected: (_) => setState(() => _lihatFinal = false),
-                ),
-                ChoiceChip(
-                  label: Text('Final · ${finalisasi.length}'),
-                  selected: _lihatFinal,
-                  onSelected: (_) => setState(() => _lihatFinal = true),
-                ),
+            PilihanSegmen<bool>(
+              padding: EdgeInsets.zero,
+              pilihan: [
+                (false, 'Draf · ${draf.length}'),
+                (true, 'Final · ${finalisasi.length}'),
               ],
+              terpilih: _lihatFinal,
+              onPilih: (lihatFinal) {
+                setState(() => _lihatFinal = lihatFinal);
+              },
             ),
             const SizedBox(height: 16),
             if (pilihan.isEmpty)
               _pesan(
-                _lihatFinal
-                    ? 'Belum ada hasil final.'
-                    : 'Belum ada draf. Buka tugas Diproses untuk mengisi hasil.',
+                _lihatFinal ? 'Belum ada hasil final.' : 'Belum ada draf. Buka tugas Diproses untuk mengisi hasil.',
               ),
             for (final hasil in pilihan)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.description_outlined),
-                  title: Text(hasil.namaLahanTampilan),
-                  subtitle: Text(tanggalPanjang(hasil.tanggalPemeriksaan)),
-                  trailing: Text(hasil.statusHasilLabel),
-                  onTap: () => _bukaHasilPetugas(hasil),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                leading: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: _lihatFinal ? WijiColors.leaf : WijiColors.sun,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.description_outlined,
+                    color: _lihatFinal
+                        ? WijiColors.mossDeep
+                        : WijiColors.sunDeep,
+                  ),
                 ),
+                title: Text(
+                  hasil.namaLahanTampilan,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(tanggalPanjang(hasil.tanggalPemeriksaan)),
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: _lihatFinal ? WijiColors.leaf : WijiColors.sun,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    hasil.statusHasilLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: _lihatFinal
+                          ? WijiColors.mossDeep
+                          : WijiColors.sunDeep,
+                    ),
+                  ),
+                ),
+                onTap: () => _bukaHasilPetugas(hasil),
               ),
           ],
         ),
@@ -445,7 +467,9 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
                         runSpacing: 8,
                         children: [
                           OutlinedButton(
-                            onPressed: _menghapus ? null : () => _bukaUnsurHara(detail),
+                            onPressed: _menghapus
+                                ? null
+                                : () => _bukaUnsurHara(detail),
                             child: const Text('Kelola unsur hara'),
                           ),
                           OutlinedButton(
@@ -455,7 +479,9 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
                             child: const Text('Ubah hasil'),
                           ),
                           TextButton(
-                            onPressed: _menghapus ? null : () => _konfirmasiHapus(detail),
+                            onPressed: _menghapus
+                                ? null
+                                : () => _konfirmasiHapus(detail),
                             child: Text(
                               _menghapus ? 'Menghapus…' : 'Hapus hasil',
                             ),
