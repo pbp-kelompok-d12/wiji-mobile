@@ -42,13 +42,23 @@ class ErrorView extends StatelessWidget {
       icon: Icons.cloud_off_outlined,
       iconColor: WijiColors.brick,
       iconBackground: WijiColors.brickBg,
+      // Bulat buat error, kotak membulat buat kosong. Sama kayak di desain.
+      iconShape: const CircleBorder(),
+      iconBoxSize: 76,
       title: 'Gagal ngambil data',
       message: message,
       action: onRetry == null
           ? null
-          : OutlinedButton.icon(
+          : FilledButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
+              style: FilledButton.styleFrom(
+                backgroundColor: WijiColors.white,
+                foregroundColor: WijiColors.forest,
+                elevation: 1,
+                shadowColor: WijiColors.forest.withValues(alpha: .2),
+                padding: const EdgeInsets.symmetric(horizontal: WijiSpacing.lg),
+              ),
+              icon: const Icon(Icons.refresh, size: 20),
               label: const Text('Coba lagi'),
             ),
     );
@@ -77,6 +87,10 @@ class EmptyView extends StatelessWidget {
       icon: icon,
       iconColor: WijiColors.moss,
       iconBackground: WijiColors.leaf,
+      iconShape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(32)),
+      ),
+      iconBoxSize: 96,
       title: title,
       message: message,
       action: action,
@@ -90,6 +104,8 @@ class _StateMessage extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.iconBackground,
+    required this.iconShape,
+    required this.iconBoxSize,
     required this.title,
     required this.message,
     this.action,
@@ -98,6 +114,8 @@ class _StateMessage extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final Color iconBackground;
+  final ShapeBorder iconShape;
+  final double iconBoxSize;
   final String title;
   final String message;
   final Widget? action;
@@ -114,16 +132,21 @@ class _StateMessage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(
-                radius: 32,
-                backgroundColor: iconBackground,
-                child: Icon(icon, size: 32, color: iconColor),
+              Container(
+                width: iconBoxSize,
+                height: iconBoxSize,
+                decoration: ShapeDecoration(
+                  color: iconBackground,
+                  shape: iconShape,
+                ),
+                child: Icon(icon, size: iconBoxSize * .45, color: iconColor),
               ),
-              const SizedBox(height: WijiSpacing.md),
+              const SizedBox(height: 20),
               Text(
                 title,
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -132,6 +155,8 @@ class _StateMessage extends StatelessWidget {
                 message,
                 style: textTheme.bodyMedium?.copyWith(
                   color: WijiColors.inkSoft,
+                  fontSize: 14.5,
+                  height: 1.55,
                 ),
                 textAlign: TextAlign.center,
               ),
