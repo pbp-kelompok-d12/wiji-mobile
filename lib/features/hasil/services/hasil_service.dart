@@ -76,5 +76,27 @@ class HasilService {
   Future<void> hapusMandiri(int id) async {
     await _api.delete('hasil/$id/');
   }
-  
+
+  Future<PengukuranUnsurHara> simpanUnsurHara({
+    required int hasilId,
+    required Map<String, String> data,
+    int? pengukuranId,
+  }) async {
+    final respons = pengukuranId == null
+        ? await _api.post('hasil/$hasilId/unsur-hara/', body: data)
+        : await _api.patch('unsur-hara/$pengukuranId/', body: data);
+
+    if (respons is! Map) {
+      throw ApiException('Respons pengukuran tidak dapat dibaca.');
+    }
+
+    return PengukuranUnsurHara.fromJson(
+      Map<String, dynamic>.from(respons),
+    );
+  }
+
+  Future<void> hapusUnsurHara(int pengukuranId) async {
+    await _api.delete('unsur-hara/$pengukuranId/');
+  }
+
 }

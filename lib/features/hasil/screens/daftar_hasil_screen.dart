@@ -10,6 +10,7 @@ import 'package:wiji_mobile/features/home/widgets/module_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/hasil/screens/form_hasil_mandiri_screen.dart';
+import 'package:wiji_mobile/features/hasil/screens/kelola_unsur_hara_screen.dart';
 
 class DaftarHasilScreen extends StatefulWidget {
   const DaftarHasilScreen({super.key});
@@ -135,6 +136,19 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
     } finally {
       if (mounted) setState(() => _menghapus = false);
     }
+  }
+
+  Future<void> _bukaUnsurHara(DetailHasil detail) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => KelolaUnsurHaraScreen(
+          detail: detail,
+          service: _service,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _muat(pilihId: detail.hasil.id);
   }
 
   void _pilihLahan(String id) {
@@ -317,15 +331,17 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
                         runSpacing: 8,
                         children: [
                           OutlinedButton(
+                            onPressed: _menghapus ? null : () => _bukaUnsurHara(detail),
+                            child: const Text('Kelola unsur hara'),
+                          ),
+                          OutlinedButton(
                             onPressed: _menghapus
                                 ? null
                                 : () => _bukaFormMandiri(detail: detail),
                             child: const Text('Ubah hasil'),
                           ),
                           TextButton(
-                            onPressed: _menghapus
-                                ? null
-                                : () => _konfirmasiHapus(detail),
+                            onPressed: _menghapus ? null : () => _konfirmasiHapus(detail),
                             child: Text(
                               _menghapus ? 'Menghapus…' : 'Hapus hasil',
                             ),
