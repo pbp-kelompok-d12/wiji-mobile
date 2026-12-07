@@ -7,6 +7,9 @@ import 'package:wiji_mobile/features/hasil/services/hasil_service.dart';
 import 'package:wiji_mobile/features/hasil/widgets/ringkasan_hasil.dart';
 import 'package:wiji_mobile/features/home/menu.dart';
 import 'package:wiji_mobile/features/home/widgets/module_scaffold.dart';
+import 'package:provider/provider.dart';
+import 'package:wiji_mobile/features/auth/sesi.dart';
+import 'package:wiji_mobile/features/hasil/screens/form_hasil_mandiri_screen.dart';
 
 class DaftarHasilScreen extends StatefulWidget {
   const DaftarHasilScreen({super.key});
@@ -37,7 +40,7 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
         : 'Data belum bisa dimuat. Silakan coba lagi.';
   }
 
-  Future<void> _muat() async {
+  Future<void> _muat({int? pilihId}) async {
     setState(() {
       _memuat = true;
       _error = null;
@@ -57,7 +60,10 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
           _detail = null;
         } else {
           // API mengurutkan hasil dari tanggal pemeriksaan terbaru.
-          final pertama = data.first;
+          final pertama = data.firstWhere(
+            (hasil) => hasil.id == pilihId,
+            orElse: () => data.first,
+          );
           _lahanId = pertama.lahanId;
           _hasilId = pertama.id;
           _detail = _service.detail(pertama.id);
@@ -70,6 +76,16 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
         _error = _pesanError(error);
       });
     }
+  }
+
+  Future<void> _bukaFormMandiri() async {
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => FormHasilMandiriScreen(service: _service),
+      ),
+    );
+    if (!mounted || id == null) return;
+    await _muat(pilihId: id);
   }
 
   void _pilihLahan(String id) {
@@ -126,9 +142,17 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pemilik = context.watch<Sesi>().akun?.isPemilik ?? false;
+
     return ModuleScaffold(
       menu: WijiMenu.hasil,
       actions: [
+        if (pemilik)
+          IconButton(
+            tooltip: 'Tambah hasil mandiri',
+            onPressed: _memuat ? null : _bukaFormMandiri,
+            icon: const Icon(Icons.add),
+          ),
         IconButton(
           tooltip: 'Muat ulang hasil',
           onPressed: _memuat ? null : _muat,
@@ -149,10 +173,7 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
     }
 
     if (_hasil.isEmpty) {
-      return _pesan(
-        'Belum ada hasil pemeriksaan yang bisa ditampilkan. '
-        'Hasil mandiri dapat diisi melalui web Wiji terlebih dahulu.',
-      );
+      return _pesan('Belum ada hasil pemeriksaan yang bisa ditampilkan. ');
     }
 
     final lahan = <String, String>{

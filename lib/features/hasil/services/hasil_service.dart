@@ -43,4 +43,28 @@ class HasilService {
 
     return DetailHasil.fromJson(Map<String, dynamic>.from(data));
   }
+
+  Future<Map<String, String>> pilihanLahan() async {
+    final data = await _api.get('hasil/pilihan-lahan/');
+
+    if (data is! List) {
+      throw ApiException('Pilihan lahan tidak dapat dibaca.');
+    }
+
+    return {
+      for (final item in data) item['id'] as String: item['nama'] as String,
+    };
+  }
+
+  Future<int> tambahMandiri(Map<String, String> data) async {
+    final respons = await _api.post('hasil/', body: data);
+
+    if (respons is Map && respons['id'] is int) {
+      return respons['id'] as int;
+    }
+
+    throw ApiException(
+      'Status penyimpanan belum bisa dipastikan. Cek daftar hasil sebelum mencoba lagi.',
+    );
+  }
 }
