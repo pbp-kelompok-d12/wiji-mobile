@@ -9,9 +9,13 @@ class FormHasilMandiriScreen extends StatefulWidget {
     super.key,
     required this.service,
     this.detailAwal,
+    this.pesananId,
+    this.namaLahanTugas,
   });
 
   final DetailHasil? detailAwal;
+  final int? pesananId;
+  final String? namaLahanTugas;
 
   final HasilService service;
 
@@ -32,13 +36,18 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
     super.initState();
 
     final detail = widget.detailAwal;
-    if (detail == null) {
+    if (widget.pesananId != null) {
+      _lahan = Future.value(const <String, String>{});
+    } else if (detail == null) {
       _lahan = widget.service.pilihanLahan();
-      return;
+    } else {
+      final hasil = detail.hasil;
+      _lahan = Future.value({hasil.lahanId: hasil.namaLahanTampilan});
     }
 
+    if (detail == null) return;
     final hasil = detail.hasil;
-    _lahan = Future.value({hasil.lahanId: hasil.namaLahanTampilan});
+
     _tanggal = hasil.tanggalPemeriksaan;
     _data.addAll({
       'sumber': hasil.sumber,
@@ -76,9 +85,15 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
         'tanggal_pemeriksaan': tanggalApi(_tanggal),
       };
       final detail = widget.detailAwal;
-      final id = detail == null
-          ? await widget.service.tambahMandiri(data)
-          : await widget.service.ubahMandiri(detail.hasil.id, data);
+      final pesananId = widget.pesananId;
+      final int id;
+      if (pesananId != null) {
+        id = await widget.service.simpanDrafPetugas(pesananId, data);
+      } else if (detail == null) {
+        id = await widget.service.tambahMandiri(data);
+      } else {
+        id = await widget.service.ubahMandiri(detail.hasil.id, data);
+      }
 
       if (mounted) Navigator.of(context).pop(id);
     } on ApiException catch (error) {
@@ -123,15 +138,16 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final petugas = widget.pesananId != null;
+    final judul = petugas
+        ? 'Isi hasil pemeriksaan'
+        : widget.detailAwal == null
+        ? 'Tambah hasil mandiri'
+        : 'Ubah hasil mandiri';
     return PopScope(
       canPop: !_menyimpan,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.detailAwal == null
-                ? 'Tambah hasil mandiri'
-                : 'Ubah hasil mandiri',
-          ),
+        appBar: AppBar(title: Text(judul)),
         ),
         body: FutureBuilder<Map<String, String>>(
           future: _lahan,
@@ -166,7 +182,7 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
             }
 
             final pilihan = snapshot.data!;
-            if (pilihan.isEmpty) {
+            if (!petugas && pilihan.isEmpty) {
               return const Center(
                 child: Padding(
                   padding: EdgeInsets.all(24),
@@ -187,32 +203,39 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
-                      DropdownButtonFormField<String>(
-                        initialValue: widget.detailAwal?.hasil.lahanId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Lahan *'),
-                        items: [
-                          for (final lahan in pilihan.entries)
-                            DropdownMenuItem(
-                              value: lahan.key,
-                              child: Text(lahan.value),
-                            ),
-                        ],
-                        onChanged: _menyimpan || widget.detailAwal != null? null: (_) {},
-                        validator: (id) =>
-                            id == null ? 'Pilih lahan terlebih dahulu.' : null,
-                        onSaved: (id) {
-                          if (widget.detailAwal == null && id != null) {
-                            _data['lahan'] = id;
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      _kolom(
-                        'sumber',
-                        'Nama laboratorium / sumber *',
-                        wajib: true,
-                      ),
+                      if (petugas) ...[
+                        Text(widget.namaLahanTugas ?? 'Lahan tugas'),
+                        const SizedBox(height: 16),
+                      ] else ...[
+                        DropdownButtonFormField<String>(
+                          initialValue: widget.detailAwal?.hasil.lahanId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Lahan *'),
+                          items: [
+                            for (final lahan in pilihan.entries)
+                              DropdownMenuItem(
+                                value: lahan.key,
+                                child: Text(lahan.value),
+                              ),
+                          ],
+                          onChanged: _menyimpan || widget.detailAwal != null
+                              ? null
+                              : (_) {},
+                          validator: (id) =>
+                              id == null ? 'Pilih lahan terlebih dahulu.' : null,
+                          onSaved: (id) {
+                            if (widget.detailAwal == null && id != null) {
+                              _data['lahan'] = id;
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _kolom(
+                          'sumber',
+                          'Nama laboratorium / sumber *',
+                          wajib: true,
+                        ),
+                      ],
                       OutlinedButton.icon(
                         onPressed: _menyimpan ? null : _pilihTanggal,
                         icon: const Icon(Icons.calendar_today_outlined),
@@ -238,7 +261,11 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
                         ),
                       FilledButton(
                         onPressed: _menyimpan ? null : _simpan,
-                        child: Text(_menyimpan ? 'Menyimpan…' : 'Simpan hasil'),
+                        child: Text(
+                          _menyimpan
+                              ? 'Menyimpan…'
+                              : (petugas ? 'Simpan draf' : 'Simpan hasil'),
+                        ),
                       ),
                     ],
                   ),

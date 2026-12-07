@@ -12,6 +12,8 @@ import 'package:wiji_mobile/features/pemeriksaan/widgets/isian_jadwal.dart';
 import 'package:wiji_mobile/features/pemeriksaan/widgets/kartu_jadwal.dart';
 import 'package:wiji_mobile/features/pemeriksaan/widgets/lencana_status.dart';
 import 'package:wiji_mobile/features/pemeriksaan/widgets/linimasa.dart';
+import 'package:wiji_mobile/features/hasil/screens/form_hasil_mandiri_screen.dart';
+import 'package:wiji_mobile/features/hasil/services/hasil_service.dart';
 
 /// Detail tugas buat petugas: lokasi lahan, catatan pemilik, sama tombol buat
 /// majuin status (sampel diambil, mulai proses). Hasilnya diisi di Modul C.
@@ -163,6 +165,45 @@ class _DetailTugasScreenState extends State<DetailTugasScreen> {
     );
   }
 
+  Future<void> _bukaDraf(Pesanan tugas) async {
+    if (_mengirim) return;
+    final service = HasilService(api: context.read<Sesi>().api);
+    setState(() => _mengirim = true);
+
+    try {
+      final draf = await service.ambilDrafPetugas(tugas.id);
+      if (!mounted) return;
+
+      final id = await Navigator.of(context).push<int>(
+        MaterialPageRoute<int>(
+          builder: (_) => FormHasilMandiriScreen(
+            service: service,
+            detailAwal: draf,
+            pesananId: tugas.id,
+            namaLahanTugas: tugas.namaLahan,
+          ),
+        ),
+      );
+      if (!mounted || id == null) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Draf hasil disimpan.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is ApiException ? error.message : 'Draf hasil gagal dibuka.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _mengirim = false);
+    }
+  }
+
+
   Widget? _bawah(Pesanan p) {
     final langkah = p.langkahBerikut;
     final Widget isi;
@@ -182,10 +223,10 @@ class _DetailTugasScreenState extends State<DetailTugasScreen> {
             : Text(langkah.label),
       );
     } else if (p.status == StatusPesanan.diproses) {
-      isi = const KotakCatatan(
-        child: Text(
-          'Sampel lagi diproses. Hasil pemeriksaannya diisi lewat tab Hasil.',
-        ),
+      isi = FilledButton(
+        onPressed: _mengirim ? null : () => _bukaDraf(p),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+        child: Text(_mengirim ? 'Memuat…' : 'Isi hasil'),
       );
     } else {
       return null;

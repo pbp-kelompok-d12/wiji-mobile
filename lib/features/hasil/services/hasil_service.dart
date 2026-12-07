@@ -130,5 +130,26 @@ class HasilService {
     await _api.delete('kontaminan/$temuanId/');
   }
 
+  Future<DetailHasil?> ambilDrafPetugas(int pesananId) async {
+    final data = await _api.get('tugas/$pesananId/hasil/');
+    if (data == null) return null;
+
+    if (data is! Map) {
+      throw ApiException('Draf hasil tidak dapat dibaca.');
+    }
+    return DetailHasil.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  Future<int> simpanDrafPetugas(
+    int pesananId,
+    Map<String, String> data,
+  ) async {
+    final respons = await _api.post('tugas/$pesananId/hasil/', body: data);
+    if (respons is Map && respons['id'] is int) {
+      return respons['id'] as int;
+    }
+    throw ApiException('Status penyimpanan draf belum bisa dipastikan.');
+  }
+
 
 }
