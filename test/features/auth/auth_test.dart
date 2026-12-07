@@ -8,9 +8,8 @@ import 'package:wiji_mobile/features/auth/screens/daftar_screen.dart';
 import 'package:wiji_mobile/features/auth/screens/masuk_screen.dart';
 import 'package:wiji_mobile/features/auth/screens/pembuka_screen.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
-import 'package:wiji_mobile/features/home/menu.dart';
+import 'package:wiji_mobile/features/home/tab_utama.dart';
 import 'package:wiji_mobile/features/home/screens/home_screen.dart';
-import 'package:wiji_mobile/features/home/widgets/menu_card.dart';
 import 'package:wiji_mobile/main.dart';
 
 import '../../helpers/server_palsu.dart';
@@ -65,7 +64,7 @@ void main() {
       await pumpApp(tester, server.sesi(tokenTersimpan: tokenAsli));
 
       expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.text('Halo, Sari!'), findsOneWidget);
+      expect(find.text('Halo, Sari.', findRichText: true), findsOneWidget);
       expect(
         server.terakhir('auth/me/')!.headers['Authorization'],
         'Token $tokenAsli',
@@ -216,16 +215,14 @@ void main() {
     });
   });
 
-  group('keluar dan menu per peran', () {
-    testWidgets('keluar dari modul mana pun balik ke halaman masuk', (
+  group('akun dan keluar', () {
+    testWidgets('keluar dari halaman akun balik ke halaman masuk', (
       tester,
     ) async {
       final server = ServerPalsu();
       await pumpApp(tester, server.sesi(tokenTersimpan: tokenAsli));
-      await tekan(tester, find.widgetWithText(MenuCard, WijiMenu.hasil.label));
+      await tekan(tester, find.byTooltip('Akun'));
 
-      await tester.tap(find.byType(DrawerButton));
-      await tester.pumpAndSettle();
       await tekan(tester, find.text('Keluar'));
 
       expect(find.byType(MasukScreen), findsOneWidget);
@@ -238,36 +235,22 @@ void main() {
       expect(server.terakhir('auth/logout/'), isNotNull);
     });
 
-    testWidgets('drawer nampilin nama dan peran', (tester) async {
+    testWidgets('halaman akun nampilin nama, peran, dan username', (
+      tester,
+    ) async {
       await pumpApp(tester, ServerPalsu().sesi(tokenTersimpan: tokenAsli));
-      await tester.tap(find.byType(DrawerButton));
-      await tester.pumpAndSettle();
+      await tekan(tester, find.byTooltip('Akun'));
 
       expect(find.text('Sari Rahayu'), findsOneWidget);
       expect(find.text('Pemilik Lahan'), findsOneWidget);
+      expect(find.text('sari'), findsOneWidget);
       expect(find.text('SR'), findsOneWidget);
     });
 
-    testWidgets('petugas cuma liat menu tugasnya', (tester) async {
-      final server = ServerPalsu(peran: 'petugas');
-      await pumpApp(tester, server.sesi(tokenTersimpan: tokenAsli));
-
-      for (final menu in WijiMenu.values) {
-        final keliatan = [
-          WijiMenu.pemeriksaan,
-          WijiMenu.hasil,
-          WijiMenu.katalog,
-        ].contains(menu);
-        expect(
-          find.widgetWithText(MenuCard, menu.label),
-          keliatan ? findsOneWidget : findsNothing,
-        );
-      }
-    });
-
-    test('admin cuma kelola katalog, pemilik dapet semua', () {
-      expect(WijiMenu.untuk(Peran.admin), [WijiMenu.katalog]);
-      expect(WijiMenu.untuk(Peran.pemilik), WijiMenu.values);
+    test('tab ikut peran akun', () {
+      expect(TabUtama.untuk(Peran.admin), [TabUtama.katalog, TabUtama.akun]);
+      expect(TabUtama.untuk(Peran.petugas).first, TabUtama.tugas);
+      expect(TabUtama.untuk(Peran.pemilik).first, TabUtama.beranda);
     });
   });
 
