@@ -2,9 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wiji_mobile/core/api/api_client.dart';
 import 'package:wiji_mobile/core/utils/tanggal.dart';
 import 'package:wiji_mobile/features/hasil/services/hasil_service.dart';
+import 'package:wiji_mobile/features/hasil/models/detail_hasil.dart';
 
 class FormHasilMandiriScreen extends StatefulWidget {
-  const FormHasilMandiriScreen({super.key, required this.service});
+  const FormHasilMandiriScreen({
+    super.key,
+    required this.service,
+    this.detailAwal,
+  });
+
+  final DetailHasil? detailAwal;
 
   final HasilService service;
 
@@ -23,7 +30,24 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
   @override
   void initState() {
     super.initState();
-    _lahan = widget.service.pilihanLahan();
+
+    final detail = widget.detailAwal;
+    if (detail == null) {
+      _lahan = widget.service.pilihanLahan();
+      return;
+    }
+
+    final hasil = detail.hasil;
+    _lahan = Future.value({hasil.lahanId: hasil.namaLahanTampilan});
+    _tanggal = hasil.tanggalPemeriksaan;
+    _data.addAll({
+      'sumber': hasil.sumber,
+      'ph': hasil.ph?.toString() ?? '',
+      'kelembapan': detail.kelembapan?.toString() ?? '',
+      'bahan_organik': detail.bahanOrganik?.toString() ?? '',
+      'tekstur': detail.tekstur,
+      'catatan': detail.catatan,
+    });
   }
 
   Future<void> _pilihTanggal() async {
@@ -47,10 +71,15 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
     });
 
     try {
-      final id = await widget.service.tambahMandiri({
+      final data = {
         ..._data,
         'tanggal_pemeriksaan': tanggalApi(_tanggal),
-      });
+      };
+      final detail = widget.detailAwal;
+      final id = detail == null
+          ? await widget.service.tambahMandiri(data)
+          : await widget.service.ubahMandiri(detail.hasil.id, data);
+
       if (mounted) Navigator.of(context).pop(id);
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -71,6 +100,7 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
+        initialValue: _data[field],
         enabled: !_menyimpan,
         decoration: InputDecoration(labelText: label),
         keyboardType: angka
@@ -96,7 +126,13 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
     return PopScope(
       canPop: !_menyimpan,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Tambah hasil mandiri')),
+        appBar: AppBar(
+          title: Text(
+            widget.detailAwal == null
+                ? 'Tambah hasil mandiri'
+                : 'Ubah hasil mandiri',
+          ),
+        ),
         body: FutureBuilder<Map<String, String>>(
           future: _lahan,
           builder: (context, snapshot) {
@@ -152,6 +188,7 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
                     padding: const EdgeInsets.all(20),
                     children: [
                       DropdownButtonFormField<String>(
+                        initialValue: widget.detailAwal?.hasil.lahanId,
                         isExpanded: true,
                         decoration: const InputDecoration(labelText: 'Lahan *'),
                         items: [
@@ -161,10 +198,14 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
                               child: Text(lahan.value),
                             ),
                         ],
-                        onChanged: _menyimpan ? null : (_) {},
+                        onChanged: _menyimpan || widget.detailAwal != null? null: (_) {},
                         validator: (id) =>
                             id == null ? 'Pilih lahan terlebih dahulu.' : null,
-                        onSaved: (id) => _data['lahan'] = id!,
+                        onSaved: (id) {
+                          if (widget.detailAwal == null && id != null) {
+                            _data['lahan'] = id;
+                          }
+                        },
                       ),
                       const SizedBox(height: 16),
                       _kolom(

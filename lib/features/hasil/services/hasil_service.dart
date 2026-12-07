@@ -67,4 +67,14 @@ class HasilService {
       'Status penyimpanan belum bisa dipastikan. Cek daftar hasil sebelum mencoba lagi.',
     );
   }
+
+  Future<int> ubahMandiri(int id, Map<String, String> data) async {
+    await _api.patch('hasil/$id/', body: data);
+    return id;
+  }
+
+  Future<void> hapusMandiri(int id) async {
+    await _api.delete('hasil/$id/');
+  }
+  
 }

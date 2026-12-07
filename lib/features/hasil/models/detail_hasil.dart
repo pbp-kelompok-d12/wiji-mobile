@@ -35,6 +35,7 @@ class DetailHasil {
     required this.catatan,
     required this.adaDokumen,
     required this.unsurHara,
+    this.bolehUbahMandiri = false,
   });
 
   final HasilPemeriksaan hasil;
@@ -44,6 +45,7 @@ class DetailHasil {
   final String catatan;
   final bool adaDokumen;
   final List<PengukuranUnsurHara> unsurHara;
+  final bool bolehUbahMandiri;
 
   factory DetailHasil.fromJson(Map<String, dynamic> json) {
     return DetailHasil(
@@ -57,6 +59,7 @@ class DetailHasil {
       tekstur: (json['tekstur'] as String?) ?? '',
       catatan: (json['catatan'] as String?) ?? '',
       adaDokumen: json['ada_dokumen'] as bool,
+      bolehUbahMandiri: json['boleh_ubah_mandiri'] == true,
       unsurHara: [
         for (final item in json['nutrient_measurements'] as List)
           PengukuranUnsurHara.fromJson(Map<String, dynamic>.from(item as Map)),

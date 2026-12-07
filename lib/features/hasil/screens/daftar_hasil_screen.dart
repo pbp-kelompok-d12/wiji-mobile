@@ -26,6 +26,7 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
   int? _hasilId;
   Future<DetailHasil>? _detail;
   bool _memuat = true;
+  bool _menghapus = false;
   String? _error;
 
   @override
@@ -78,14 +79,62 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
     }
   }
 
-  Future<void> _bukaFormMandiri() async {
+  Future<void> _bukaFormMandiri({DetailHasil? detail}) async {
     final id = await Navigator.of(context).push<int>(
       MaterialPageRoute(
-        builder: (_) => FormHasilMandiriScreen(service: _service),
+        builder: (_) => FormHasilMandiriScreen(
+          service: _service,
+          detailAwal: detail,
+        ),
       ),
     );
     if (!mounted || id == null) return;
     await _muat(pilihId: id);
+  }
+
+  Future<void> _konfirmasiHapus(DetailHasil detail) async {
+    if (_menghapus) return;
+
+    final hasil = detail.hasil;
+    final setuju = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus hasil mandiri?'),
+        content: Text(
+          'Hasil untuk ${hasil.namaLahanTampilan} '
+          '(${_labelHasil(hasil)}) akan dihapus.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus hasil'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || setuju != true || _menghapus) return;
+    setState(() => _menghapus = true);
+
+    try {
+      await _service.hapusMandiri(hasil.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Hasil mandiri dihapus.')),
+      );
+      await _muat();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_pesanError(error))),
+      );
+    } finally {
+      if (mounted) setState(() => _menghapus = false);
+    }
   }
 
   void _pilihLahan(String id) {
@@ -255,7 +304,37 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
                   return _pesan('Detail hasil tidak tersedia.');
                 }
 
-                return RingkasanHasil(detail: snapshot.data!);
+                final detail = snapshot.data!;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    RingkasanHasil(detail: detail),
+                    if (detail.bolehUbahMandiri) ...[
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton(
+                            onPressed: _menghapus
+                                ? null
+                                : () => _bukaFormMandiri(detail: detail),
+                            child: const Text('Ubah hasil'),
+                          ),
+                          TextButton(
+                            onPressed: _menghapus
+                                ? null
+                                : () => _konfirmasiHapus(detail),
+                            child: Text(
+                              _menghapus ? 'Menghapus…' : 'Hapus hasil',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                );
               },
             ),
           ],
