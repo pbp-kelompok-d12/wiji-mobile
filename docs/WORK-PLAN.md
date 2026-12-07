@@ -192,6 +192,7 @@ Cara ngecek endpoint udah jalan: login di web PWS, terus buka alamat endpoint-ny
   - `api_urls.py`: rute modulmu (file-nya udah disiapin kosong dari kerangka, tinggal diisi)
   - `test_api_v1.py`: test API (di `inspections` taruh di `inspections/tests/test_api_v1.py`)
 - Autentikasi dan permission bareng ada di `accounts/permissions.py` (`IsPemilik`, `IsPetugas`, `IsAdminWiji`) plus daftar autentikasi `API_AUTH`. **Pakai yang itu**, jangan bikin sendiri-sendiri, biar kalau cara login berubah cukup diganti di satu tempat.
+- Login dari HP pakai **token** bawaan DRF (`TokenAuthentication`), kayak Tutorial 09. HP dapet token dari `auth/login/` atau `auth/register/`, terus ngirimnya di header `Authorization: Token <token>`. Sesi web tetap jalan buat nyoba lewat Browsable API. Udah otomatis kepasang di `API_AUTH`, jadi endpoint modulmu langsung bisa dipakai dari HP.
 - **Aturan bisnis jangan ditulis ulang.** Panggil fungsi yang udah ada di web (misalnya `inspections/pemesanan.py`, `inspections/services.py`), biar HP sama web hasilnya sama persis.
 - **Endpoint JSON lama jangan dihapus.** Web masih bisa pakai. Yang DRF jalan bareng.
 - Data punya orang lain dibalas **404**, bukan 403, biar nggak bocor kalau datanya ada.
@@ -286,7 +287,7 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 **Selesai kalau:**
 
 - [ ] Semua anggota bisa jalanin aplikasi dari instruksi README.
-- [ ] Navigasi ke tiap modul jalan, menu sesuai peran.
+- [x] Navigasi ke tiap modul jalan, menu sesuai peran.
 - [ ] Login, daftar, dan logout jalan dari HP ke PWS.
 - [ ] APK ada di GitHub Release dan Bitrise, pakai logo Wiji.
 
@@ -476,6 +477,5 @@ Dokumen laboratorium tetap diunggah dan diunduh lewat web.
 
 ## Yang Masih Perlu Disepakati
 
-1. **Cara login dari HP.** Cara Tutorial 07 (session plus CSRF) bakal nolak POST dari HP di PWS, soalnya Flutter nggak ngirim header `Referer`. Usulan: tambah `TokenAuthentication` bawaan DRF di `API_AUTH`. Kalau nanti tutorial Flutter ngajarin cara lain, kita ikut tutorial. Endpoint tetap sama, cuma isi `API_AUTH` sama `ApiClient` yang diganti.
-2. **Navigasi.** Usulan: drawer dengan menu sesuai peran, plus kartu menu di beranda (kayak Tutorial 09). Kalau desain Figma milih bar bawah, ikut Figma.
-3. **Admin di HP cuma kelola katalog.** Sisanya tetap di web.
+1. **Navigasi.** Usulan: drawer dengan menu sesuai peran, plus kartu menu di beranda (kayak Tutorial 09). Kalau desain Figma milih bar bawah, ikut Figma.
+2. **Admin di HP cuma kelola katalog.** Sisanya tetap di web.
