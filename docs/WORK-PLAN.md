@@ -337,11 +337,11 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 
 **Halaman:**
 
-- **Daftar pesanan (pemilik):** filter status, kode pesanan, lahan, jenis, tanggal.
-- **Detail pesanan (pemilik):** status, jadwal, petugas, riwayat perubahan. Tombol batal dan minta jadwal ulang (dialog).
-- **Form pesan pemeriksaan:** pilih lahan, jenis pemeriksaan, tanggal usulan, sesi (pagi atau siang), catatan. Bisa dibuka dari detail lahan.
-- **Daftar tugas (petugas):** pesanan yang ditugasin ke dia.
-- **Detail tugas (petugas):** info lahan dan jadwal, tombol "Tandai sampel diambil" lalu "Mulai proses", tombol ke isi hasil (C).
+- **Daftar pesanan (pemilik):** dibagi Berjalan dan Riwayat. Kartu pesanan jalan nampilin kode, jenis, status, lahan, jadwal, petugas, dan garis progres 6 langkah.
+- **Detail pesanan (pemilik):** status, kartu jadwal, petugas, linimasa status dari riwayat. Tombol ubah usulan, minta jadwal ulang, dan batal di bottom sheet, munculnya ngikut izin dari server (`bisa_*`).
+- **Form pesan pemeriksaan (3 langkah):** pilih lahan dan jenis, pilih tanggal (besok sampai 30 hari) dan sesi plus catatan, terus ringkasan. Lahan yang belum bisa dipesan tetap tampil plus alasannya. Kalau lahannya lebih dari 5, muncul kolom cari dan lahan terkunci dilipat. Bisa dibuka dari detail lahan pakai `FormPesananScreen(lahanId: ...)`.
+- **Daftar tugas (petugas):** pesanan yang ditugasin ke dia, Berjalan dan Riwayat. Tugas terdekat jadi kartu hijau gelap plus langkah berikutnya.
+- **Detail tugas (petugas):** pemilik, jadwal, alamat dan titik lokasi, catatan pemilik, linimasa, tombol "Tandai sampel diambil" lalu "Mulai proses". Pas Diproses, hasilnya diisi lewat Modul C (tombol ke `IsiHasilScreen` nyusul pas halaman C ada).
 
 **Endpoint:**
 
@@ -351,6 +351,7 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 | GET | `/api/v1/pesanan/` | Pemilik | Pesanan sendiri, `?status=` | ✅ |
 | POST | `/api/v1/pesanan/` | Pemilik | Pesan pemeriksaan | ✅ |
 | GET | `/api/v1/pesanan/<id>/` | Pemilik | Detail plus riwayat | ✅ |
+| GET | `/api/v1/pesanan/pilihan-lahan/` | Pemilik | Lahan buat form pesan plus alasan kalau belum bisa dipesan | |
 | PATCH | `/api/v1/pesanan/<id>/` | Pemilik | Ubah usulan (cuma pas masih Diajukan) | |
 | POST | `/api/v1/pesanan/<id>/batalkan/` | Pemilik | Batalin pesanan plus alasan | |
 | POST | `/api/v1/pesanan/<id>/jadwal-ulang/` | Pemilik | Minta jadwal ulang | |
@@ -360,12 +361,12 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 
 **Selesai kalau:**
 
-- [ ] Pemilik bisa pesan, liat, ubah usulan, batal, dan minta jadwal ulang dari HP.
-- [ ] Petugas bisa liat tugas dan majuin status dari HP.
-- [ ] Aturan sama kayak web: satu lahan cuma boleh satu pesanan aktif, status cuma maju satu arah, tiap perubahan masuk riwayat.
+- [x] Pemilik bisa pesan, liat, ubah usulan, batal, dan minta jadwal ulang dari HP.
+- [x] Petugas bisa liat tugas dan majuin status dari HP.
+- [x] Aturan sama kayak web: satu lahan cuma boleh satu pesanan aktif, status cuma maju satu arah, tiap perubahan masuk riwayat.
 - [ ] Pesanan dari HP langsung muncul di halaman admin web.
 
-**Ide fitur tambahan (opsional):** riwayat status dalam bentuk timeline, tarik ke bawah buat refresh.
+**Ide fitur tambahan (opsional):** riwayat status dalam bentuk timeline, tarik ke bawah buat refresh. Dua-duanya udah dipasang.
 
 ### Modul C: Hasil Pemeriksaan Tanah
 
