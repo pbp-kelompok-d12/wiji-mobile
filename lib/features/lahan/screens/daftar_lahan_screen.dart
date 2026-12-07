@@ -5,7 +5,7 @@ import 'package:wiji_mobile/features/home/widgets/module_scaffold.dart';
 
 /// Halaman utama Modul A (Rania).
 // Masih isi sementara dari kerangka. Ganti `body` sama daftar lahan (issue 08),
-// tapi `ModuleScaffold`-nya biarin biar drawer tetap nyambung.
+// tapi `ModuleScaffold`-nya biarin biar judul halamannya seragam.
 class DaftarLahanScreen extends StatelessWidget {
   const DaftarLahanScreen({super.key});
 
