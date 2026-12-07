@@ -4,7 +4,7 @@
 
 **Kelompok:** D12 · **Kelas:** PBP-D · **Tema:** Sustainable Living · **Subtema:** Sustainable Soil and Land Management
 
-**Repo web (Django):** [pbp-kelompok-d12/wiji](https://github.com/pbp-kelompok-d12/wiji) · **Desain Figma:** _menyusul_ · **APK:** _menyusul setelah Checkpoint 1_
+**Repo web (Django):** [pbp-kelompok-d12/wiji](https://github.com/pbp-kelompok-d12/wiji) · **Desain Figma:** [Tab UI Mobile](https://www.figma.com/design/B4eTABpgEN98udSKNps3DU/Wiji?node-id=440-20) · **APK:** _menyusul setelah Checkpoint 1_
 
 ## Tentang Aplikasi
 
@@ -214,5 +214,5 @@ docs/...  ─┘
 
 - Repo web (Django dan API DRF): https://github.com/pbp-kelompok-d12/wiji
 - Rencana kerja: [docs/WORK-PLAN.md](docs/WORK-PLAN.md)
-- Figma: _menyusul_
+- - Figma: [Wiji — tab UI Mobile](https://www.figma.com/design/B4eTABpgEN98udSKNps3DU/Wiji?node-id=440-20)
 - APK: _menyusul_
