@@ -89,16 +89,25 @@ sequenceDiagram
 
 ## Endpoint API
 
-Semua endpoint ada di web Wiji, di bawah `/api/v1/`, dan dibikin pakai Django REST Framework. Endpoint yang butuh login sementara pakai sesi login web. Login dari HP nyusul.
+Semua endpoint ada di web Wiji, di bawah `/api/v1/`, dan dibikin pakai Django REST Framework. Login dari HP pakai token: `auth/login/` atau `auth/register/` ngasih token, terus aplikasi ngirimnya di header `Authorization: Token <token>` buat semua endpoint lain. Di web tetap bisa pakai sesi login biasa.
 
 ### Udah jalan
 
 | Modul | Method | Endpoint | Akses | Fungsi |
 |---|---|---|---|---|
+| Bersama | POST | `auth/login/` | Semua | Masuk, balikin token plus data akun |
+| Bersama | POST | `auth/register/` | Semua | Daftar akun pemilik lahan, langsung dapet token |
+| Bersama | POST | `auth/logout/` | Login | Keluar, token-nya dihapus |
+| Bersama | GET | `auth/me/` | Login | Data akun yang lagi login (nama, peran) |
 | B. Pemesanan | GET | `jenis-pemeriksaan/` | Login | Pilihan jenis pemeriksaan yang aktif |
 | B. Pemesanan | GET | `pesanan/` | Pemilik | Pesanan sendiri, bisa difilter `?status=` |
 | B. Pemesanan | POST | `pesanan/` | Pemilik | Pesan pemeriksaan baru |
 | B. Pemesanan | GET | `pesanan/<id>/` | Pemilik | Detail pesanan plus riwayatnya |
+| C. Hasil | GET | `hasil/` | Login | Hasil yang boleh diliat, bisa difilter `?lahan=` dan `?asal=` |
+| C. Hasil | GET | `hasil/<id>/` | Login | Detail hasil plus unsur hara dan kontaminan |
+| E. Rekomendasi | GET | `lahan/<uuid>/rekomendasi/` | Pemilik | Tanaman yang cocok buat satu lahan |
+| E. Rekomendasi | GET | `rencana/` | Pemilik | Rencana tanam sendiri |
+| E. Rekomendasi | GET | `rencana/<id>/` | Pemilik | Detail rencana tanam |
 
 Cara nyoba: masuk lewat `/api-auth/login/` di web Wiji, terus buka alamat endpoint-nya. Yang keluar halaman Browsable API dari DRF.
 
@@ -106,12 +115,11 @@ Cara nyoba: masuk lewat `/api-auth/login/` di web Wiji, terus buka alamat endpoi
 
 | Modul | Endpoint utama |
 |---|---|
-| Bersama | `auth/login/`, `auth/register/`, `auth/logout/`, `auth/me/` |
 | A. Lahan | `lahan/`, `lahan/<uuid>/`, `lahan/<uuid>/arsip/`, `lahan/<uuid>/pulihkan/`, `tujuan-pengelolaan/`, `lokasi/cari/` |
 | B. Pemesanan | `pesanan/<id>/batalkan/`, `pesanan/<id>/jadwal-ulang/`, `tugas/`, `tugas/<id>/`, `tugas/<id>/lanjut/` |
-| C. Hasil | `hasil/`, `hasil/<id>/`, `hasil/<id>/unsur-hara/`, `hasil/<id>/kontaminan/`, `tugas/<pesanan_id>/hasil/`, `hasil/<id>/finalisasi/` |
+| C. Hasil | `hasil/<id>/unsur-hara/`, `hasil/<id>/kontaminan/`, `tugas/<pesanan_id>/hasil/`, `hasil/<id>/finalisasi/` |
 | D. Katalog | `tanaman/`, `tanaman/<id>/`, `tanaman/<id>/arsip/`, `tanaman/<id>/pulihkan/`, `jenis-kontaminan/` |
-| E. Rekomendasi | `lahan/<uuid>/hasil-final/`, `lahan/<uuid>/rekomendasi/`, `rencana/`, `rencana/<id>/` |
+| E. Rekomendasi | `lahan/<uuid>/hasil-final/`, simpan `rencana/`, ubah dan hapus `rencana/<id>/` |
 
 Rincian tiap endpoint (method, akses, dan yang wajib jalan pas Checkpoint 1) ada di [docs/WORK-PLAN.md](docs/WORK-PLAN.md). Tabel "Udah jalan" diupdate tiap ada endpoint yang masuk.
 
@@ -133,6 +141,8 @@ cd wiji-mobile
 flutter pub get
 flutter run              # pilih emulator Android, HP, atau Chrome
 ```
+
+Pertama kali dibuka, aplikasi nampilin layar pembuka terus halaman masuk. Akun yang dipakai sama kayak akun di web Wiji, atau daftar akun pemilik lahan baru langsung dari aplikasi. Habis masuk, aplikasi inget login-nya sampai kamu pilih **Keluar** di drawer.
 
 Ngecek kode sebelum bikin PR:
 
@@ -160,28 +170,29 @@ lib/
 │   ├── theme/         # warna, tema, dan jarak Wiji
 │   └── widgets/       # tampilan loading, gagal, dan kosong
 └── features/
-    ├── home/          # beranda, drawer, dan daftar menu
+    ├── auth/          # layar pembuka, masuk, daftar, dan sesi login
+    ├── home/          # beranda, drawer, dan daftar menu per peran
     ├── lahan/         # Modul A
     ├── pemeriksaan/   # Modul B
     ├── hasil/         # Modul C
     ├── katalog/       # Modul D
     └── rekomendasi/   # Modul E
-test/                  # test ApiClient, beranda, dan navigasi
+assets/images/         # logo dan foto buat layar pembuka, masuk, dan daftar
+test/                  # test ApiClient, login, beranda, dan navigasi
 ```
 
 ## Alur Kerja Tim
 
 ```
 feat/...  ─┐
-fix/...   ─┼──►  dev  ──►  main
+fix/...   ─┼──►  main
 docs/...  ─┘
 ```
 
-- Branch baru selalu dari `dev`, terus PR ke `dev` dan di-review satu teman. Base PR di GitHub defaultnya `main`, jadi ganti dulu.
-- `dev` dibawa ke `main` cuma pas rilis (checkpoint atau pengumpulan), pakai merge commit.
-- Nggak ada commit langsung ke `dev` atau `main`.
+- Branch baru selalu dari `main` terbaru (`git pull` dulu), terus PR ke `main` dan di-review satu teman.
+- Nggak ada commit langsung ke `main`.
 - Pesan commit pakai gaya conventional commit (`feat:`, `fix:`, `docs:`, `test:`, `style:`, `chore:`).
-- Endpoint API dikerjain di repo proyek web, alurnya tetap langsung ke `main`.
+- Endpoint API dikerjain di repo proyek web, alurnya sama: branch dari `main`, PR ke `main`.
 
 ## Tautan
 

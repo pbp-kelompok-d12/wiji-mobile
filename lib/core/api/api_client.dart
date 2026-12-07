@@ -6,12 +6,25 @@ import 'package:wiji_mobile/core/api/api_config.dart';
 
 /// Error dari API yang pesannya udah siap ditampilin ke pengguna.
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode});
+  ApiException(this.message, {this.statusCode, this.data});
 
   final String message;
 
   /// Kode HTTP dari server. Kosong kalau request-nya bahkan nggak nyampe server.
   final int? statusCode;
+
+  /// Isi error dari server apa adanya, misalnya `{"email": ["Email ini sudah terdaftar."]}`.
+  final Object? data;
+
+  /// Pesan error buat satu field form, atau null kalau field itu aman.
+  /// Dipakai biar pesannya bisa muncul pas di bawah kolom yang salah.
+  String? pesanField(String field) {
+    final isi = data;
+    if (isi is Map && isi[field] is List) {
+      return (isi[field] as List).join(' ');
+    }
+    return null;
+  }
 
   @override
   String toString() => message;
@@ -36,7 +49,7 @@ class ApiClient {
   final http.Client _http;
   final String _baseUrl;
 
-  /// Tanda login dari halaman masuk (issue 14). Kalau diisi, ikut dikirim di tiap request.
+  /// Token login. Diisi sama `Sesi` habis masuk atau daftar, terus ikut dikirim di tiap request.
   String? token;
 
   /// Ngerakit alamat lengkap. `path` ditulis tanpa prefix, misalnya `pesanan/12/`.
@@ -86,6 +99,7 @@ class ApiClient {
       throw ApiException(
         pesanError(data, response.statusCode),
         statusCode: response.statusCode,
+        data: data,
       );
     }
     return data;

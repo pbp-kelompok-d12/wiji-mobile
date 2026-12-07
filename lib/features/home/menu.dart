@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:wiji_mobile/features/auth/models/akun.dart';
 import 'package:wiji_mobile/features/hasil/screens/daftar_hasil_screen.dart';
 import 'package:wiji_mobile/features/katalog/screens/katalog_screen.dart';
 import 'package:wiji_mobile/features/lahan/screens/daftar_lahan_screen.dart';
@@ -43,6 +44,14 @@ enum WijiMenu {
   final String label;
   final String keterangan;
   final IconData icon;
+
+  /// Menu yang muncul buat tiap peran, sesuai tabel "Peran di Aplikasi HP" di WORK-PLAN.
+  /// Urusan admin selain katalog tetap di web.
+  static List<WijiMenu> untuk(Peran? peran) => switch (peran) {
+    Peran.petugas => const [pemeriksaan, hasil, katalog],
+    Peran.admin => const [katalog],
+    _ => values,
+  };
 
   /// Halaman utama tiap modul.
   Widget buildPage() => switch (this) {
