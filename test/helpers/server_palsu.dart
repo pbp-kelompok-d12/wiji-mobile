@@ -18,6 +18,12 @@ class ServerPalsu {
   /// Kalau true, semua request gagal kayak lagi nggak ada internet.
   bool offline = false;
 
+  /// Isi `GET pesanan/`. Bikin isinya pakai [pesananContoh].
+  List<Map<String, dynamic>> pesanan = [];
+
+  /// Kalau true, `GET pesanan/` dijawab error server.
+  bool pesananError = false;
+
   final requests = <http.Request>[];
 
   Map<String, dynamic> get akun => {
@@ -76,6 +82,13 @@ class ServerPalsu {
         return _json({'token': tokenAsli, 'akun': akun}, 201);
       case ('POST', '/api/v1/auth/logout/'):
         return http.Response('', 204);
+      case ('GET', '/api/v1/pesanan/'):
+        if (pesananError) {
+          return _json({'detail': 'Server lagi gangguan.'}, 500);
+        }
+        return peran == 'pemilik'
+            ? _json(pesanan)
+            : _json({'detail': 'Halaman ini khusus pemilik lahan.'}, 403);
     }
     return _json({'detail': 'Tidak ditemukan.'}, 404);
   }
@@ -86,3 +99,32 @@ class ServerPalsu {
     headers: {'content-type': 'application/json'},
   );
 }
+
+/// Satu pesanan kayak balasan `GET pesanan/`. Bawaannya dijadwalkan Sabtu 3 Oktober pagi.
+Map<String, dynamic> pesananContoh({
+  int id = 12,
+  String status = 'dijadwalkan',
+  String statusLabel = 'Dijadwalkan',
+  String lahan = 'Kebun Lereng Cibodas',
+}) => {
+  'id': id,
+  'kode': 'WJ-${id.toString().padLeft(4, '0')}',
+  'status': status,
+  'status_label': statusLabel,
+  'lahan': {'id': 'b3f1c2d4-0000-4000-8000-000000000001', 'nama': lahan},
+  'jenis': {
+    'id': 1,
+    'nama': 'Pemeriksaan dasar',
+    'slug': 'dasar',
+    'deskripsi': '',
+    'tingkat': 1,
+  },
+  'petugas': 'Bima',
+  'tanggal_usulan': '2026-10-02',
+  'sesi_usulan': 'siang',
+  'tanggal_final': '2026-10-03',
+  'sesi_final': 'pagi',
+  'catatan': '',
+  'dibuat_pada': '2026-09-28T09:00:00+07:00',
+  'diperbarui_pada': '2026-09-29T09:00:00+07:00',
+};

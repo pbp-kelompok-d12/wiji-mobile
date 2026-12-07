@@ -33,6 +33,10 @@ class Sesi extends ChangeNotifier {
   Akun? _akun;
   String? _pesanGagal;
 
+  /// Client API yang udah bawa token login. Halaman lain ambil dari sini
+  /// (`context.read<Sesi>().api`), jadi pas test gampang diganti server palsu.
+  ApiClient get api => _api;
+
   StatusSesi get status => _status;
   Akun? get akun => _akun;
   String? get pesanGagal => _pesanGagal;

@@ -1,117 +1,138 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wiji_mobile/features/home/menu.dart';
+import 'package:wiji_mobile/features/auth/screens/akun_screen.dart';
 import 'package:wiji_mobile/features/home/screens/home_screen.dart';
-import 'package:wiji_mobile/features/home/widgets/menu_card.dart';
+import 'package:wiji_mobile/features/home/tab_utama.dart';
+import 'package:wiji_mobile/features/home/widgets/nav_bawah.dart';
+import 'package:wiji_mobile/features/lahan/screens/daftar_lahan_screen.dart';
 import 'package:wiji_mobile/main.dart';
 
 import 'helpers/server_palsu.dart';
 
-Future<void> pumpApp(WidgetTester tester) async {
+Future<void> pumpApp(WidgetTester tester, {String peran = 'pemilik'}) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  // Udah masuk sebagai pemilik, jadi semua menu muncul.
   await tester.pumpWidget(
-    WijiApp(sesi: ServerPalsu().sesi(tokenTersimpan: tokenAsli)),
+    WijiApp(
+      sesi: ServerPalsu(peran: peran).sesi(tokenTersimpan: tokenAsli),
+    ),
   );
   await tester.pumpAndSettle();
 }
 
-Future<void> pilihDiDrawer(WidgetTester tester, String label) async {
-  await tester.tap(find.byType(DrawerButton));
-  await tester.pumpAndSettle();
+Future<void> pilihTab(WidgetTester tester, TabUtama tab) async {
   await tester.tap(
-    find.descendant(of: find.byType(Drawer), matching: find.text(label)),
+    find.descendant(of: find.byType(NavBawah), matching: find.text(tab.label)),
   );
   await tester.pumpAndSettle();
 }
 
-NavigatorState navigator(WidgetTester tester) =>
-    tester.state<NavigatorState>(find.byType(Navigator));
+/// Judul besar halaman yang lagi kebuka, misalnya "Lahan kamu.".
+Finder judul(String teks) => find.text(teks, findRichText: true);
 
-/// Ngecek halaman yang lagi kebuka itu halaman modul [menu].
-void expectHalaman(WijiMenu menu) {
-  expect(
-    find.descendant(of: find.byType(AppBar), matching: find.text(menu.label)),
-    findsOneWidget,
-  );
-  expect(find.byType(HomeScreen), findsNothing);
-}
+List<String> labelNav(WidgetTester tester) => tester
+    .widgetList<Text>(
+      find.descendant(of: find.byType(NavBawah), matching: find.byType(Text)),
+    )
+    .map((t) => t.data!)
+    .toList();
 
 void main() {
-  testWidgets('kartu beranda buka modulnya, back balik ke beranda', (
+  testWidgets('pemilik dapet lima tab, tiap tab buka modulnya', (tester) async {
+    await pumpApp(tester);
+
+    expect(labelNav(tester), [
+      'Beranda',
+      'Lahan',
+      'Pesanan',
+      'Hasil',
+      'Tanaman',
+    ]);
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await pilihTab(tester, TabUtama.lahan);
+    expect(judul('Lahan kamu.'), findsOneWidget);
+    await pilihTab(tester, TabUtama.pesanan);
+    expect(judul('Pesanan kamu.'), findsOneWidget);
+    await pilihTab(tester, TabUtama.hasil);
+    expect(judul('Hasil tanah.'), findsOneWidget);
+    await pilihTab(tester, TabUtama.tanaman);
+    expect(judul('Rekomendasi tanaman.'), findsOneWidget);
+  });
+
+  testWidgets('segmen tab Tanaman ganti bagian', (tester) async {
+    await pumpApp(tester);
+    await pilihTab(tester, TabUtama.tanaman);
+
+    await tester.tap(find.text('Rencana'));
+    await tester.pumpAndSettle();
+    expect(judul('Rencana tanam.'), findsOneWidget);
+
+    await tester.tap(find.text('Katalog'));
+    await tester.pumpAndSettle();
+    expect(judul('Katalog tanaman.'), findsOneWidget);
+  });
+
+  testWidgets('halaman tab dibikin pas dibuka terus disimpen', (tester) async {
+    await pumpApp(tester);
+    final lahan = find.byType(DaftarLahanScreen, skipOffstage: false);
+    expect(lahan, findsNothing);
+
+    await pilihTab(tester, TabUtama.lahan);
+    await pilihTab(tester, TabUtama.beranda);
+    expect(lahan, findsOneWidget);
+  });
+
+  testWidgets('back di tab lain balik ke tab pertama dulu', (tester) async {
+    await pumpApp(tester);
+    await pilihTab(tester, TabUtama.hasil);
+
+    await tester.state<NavigatorState>(find.byType(Navigator).first).maybePop();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('tombol pintas beranda pindah ke tab pesanan', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.text('Pesan periksa'));
+    await tester.pumpAndSettle();
+
+    expect(judul('Pesanan kamu.'), findsOneWidget);
+  });
+
+  testWidgets('avatar beranda buka akun, kembali balik ke beranda', (
     tester,
   ) async {
     await pumpApp(tester);
 
-    for (final menu in WijiMenu.values) {
-      // Kartu bawah ada di luar layar HP, jadi di-scroll dulu.
-      final kartu = find.widgetWithText(MenuCard, menu.label);
-      await tester.ensureVisible(kartu);
-      await tester.pumpAndSettle();
-      await tester.tap(kartu);
-      await tester.pumpAndSettle();
-      expectHalaman(menu);
+    await tester.tap(find.byTooltip('Akun'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AkunScreen), findsOneWidget);
+    expect(find.byType(NavBawah), findsNothing);
 
-      navigator(tester).pop();
-      await tester.pumpAndSettle();
-      expect(find.byType(HomeScreen), findsOneWidget);
-    }
-  });
-
-  testWidgets('drawer di beranda bisa buka tiap modul', (tester) async {
-    await pumpApp(tester);
-
-    for (final menu in WijiMenu.values) {
-      await pilihDiDrawer(tester, menu.label);
-      expectHalaman(menu);
-      expect(navigator(tester).canPop(), isTrue);
-
-      await pilihDiDrawer(tester, 'Beranda');
-      expect(find.byType(HomeScreen), findsOneWidget);
-      expect(navigator(tester).canPop(), isFalse);
-    }
-  });
-
-  testWidgets('pindah antarmodul lewat drawer nggak numpuk halaman', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-
-    await pilihDiDrawer(tester, WijiMenu.lahan.label);
-    await pilihDiDrawer(tester, WijiMenu.pemeriksaan.label);
-    await pilihDiDrawer(tester, WijiMenu.katalog.label);
-    expectHalaman(WijiMenu.katalog);
-
-    // Satu kali back langsung ke beranda, bukan ke halaman sebelumnya.
-    navigator(tester).pop();
+    await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(navigator(tester).canPop(), isFalse);
   });
 
-  testWidgets('milih menu yang lagi kebuka cuma nutup drawer', (tester) async {
-    await pumpApp(tester);
-    await pilihDiDrawer(tester, WijiMenu.hasil.label);
+  testWidgets('petugas dapet tab tugas sampai akun', (tester) async {
+    await pumpApp(tester, peran: 'petugas');
 
-    await pilihDiDrawer(tester, WijiMenu.hasil.label);
+    expect(labelNav(tester), ['Tugas', 'Hasil', 'Katalog', 'Akun']);
+    expect(judul('Tugas kamu.'), findsOneWidget);
 
-    expectHalaman(WijiMenu.hasil);
-    expect(find.byType(Drawer), findsNothing);
-    expect(navigator(tester).canPop(), isTrue);
+    await pilihTab(tester, TabUtama.akun);
+    expect(judul('Akun kamu.'), findsOneWidget);
+    expect(find.byTooltip('Kembali'), findsNothing);
   });
 
-  testWidgets('menu yang lagi kebuka ditandain di drawer', (tester) async {
-    await pumpApp(tester);
-    await pilihDiDrawer(tester, WijiMenu.rekomendasi.label);
+  testWidgets('admin cuma dapet katalog sama akun', (tester) async {
+    await pumpApp(tester, peran: 'admin');
 
-    await tester.tap(find.byType(DrawerButton));
-    await tester.pumpAndSettle();
-
-    ListTile tile(String label) =>
-        tester.widget<ListTile>(find.widgetWithText(ListTile, label));
-    expect(tile(WijiMenu.rekomendasi.label).selected, isTrue);
-    expect(tile('Beranda').selected, isFalse);
+    expect(labelNav(tester), ['Katalog', 'Akun']);
+    expect(judul('Katalog tanaman.'), findsOneWidget);
   });
 }

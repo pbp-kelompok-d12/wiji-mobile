@@ -5,7 +5,7 @@ import 'package:wiji_mobile/features/home/widgets/module_scaffold.dart';
 
 /// Halaman utama Modul C (Nadya).
 // Masih isi sementara dari kerangka. Ganti `body` sama daftar hasil pemeriksaan (issue 10),
-// tapi `ModuleScaffold`-nya biarin biar drawer tetap nyambung.
+// tapi `ModuleScaffold`-nya biarin biar judul halamannya seragam.
 class DaftarHasilScreen extends StatelessWidget {
   const DaftarHasilScreen({super.key});
 

@@ -3,10 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:wiji_mobile/features/auth/screens/masuk_screen.dart';
 import 'package:wiji_mobile/features/auth/screens/pembuka_screen.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
-import 'package:wiji_mobile/features/home/screens/home_screen.dart';
+import 'package:wiji_mobile/features/home/screens/shell_utama.dart';
 
 /// Halaman paling bawah aplikasi. Isinya ikut status login:
-/// layar pembuka, halaman masuk, atau beranda.
+/// layar pembuka, halaman masuk, atau halaman tab dengan bar navigasi bawah.
 class GerbangSesi extends StatelessWidget {
   const GerbangSesi({super.key});
 
@@ -20,7 +20,7 @@ class GerbangSesi extends StatelessWidget {
         onRetry: sesi.pulihkan,
       ),
       StatusSesi.belumMasuk => const MasukScreen(),
-      StatusSesi.sudahMasuk => const HomeScreen(),
+      StatusSesi.sudahMasuk => const ShellUtama(),
     };
   }
 }
