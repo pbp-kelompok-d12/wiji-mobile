@@ -10,10 +10,20 @@ abstract final class WijiSpacing {
   static const xl = 32.0;
 }
 
-/// Tema Material buat seluruh aplikasi. Tombol, kartu, input, sama drawer
-/// udah ikut warna Wiji dari sini, jadi widget di halaman cukup pakai bawaan.
+/// Tema Material buat seluruh aplikasi. Tombol, kartu, sama input udah ikut
+/// warna Wiji dari sini, jadi widget di halaman cukup pakai bawaan.
 abstract final class WijiTheme {
   static const radius = BorderRadius.all(Radius.circular(12));
+
+  /// Kotak putih membulat dengan bayangan tipis, kayak kartu di desain Figma.
+  static const kartu = BoxDecoration(
+    color: WijiColors.white,
+    borderRadius: BorderRadius.all(Radius.circular(24)),
+    boxShadow: [
+      BoxShadow(color: Color(0x0D142019), blurRadius: 2, offset: Offset(0, 1)),
+      BoxShadow(color: Color(0x0D142019), blurRadius: 24, offset: Offset(0, 8)),
+    ],
+  );
 
   static ThemeData get light {
     final base = ThemeData(
@@ -41,13 +51,19 @@ abstract final class WijiTheme {
         bodyColor: WijiColors.ink,
         displayColor: WijiColors.ink,
       ),
+      // Bar atas halaman detail nyatu sama latar kertas, kayak di desain.
       appBarTheme: const AppBarTheme(
-        backgroundColor: WijiColors.forest,
-        foregroundColor: WijiColors.white,
+        backgroundColor: WijiColors.paper,
+        foregroundColor: WijiColors.ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: WijiColors.ink,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       cardTheme: const CardThemeData(
         color: WijiColors.white,
@@ -59,21 +75,30 @@ abstract final class WijiTheme {
           side: BorderSide(color: WijiColors.line),
         ),
       ),
+      // Tombol bentuk pil, sama kayak semua tombol di desain.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: WijiColors.forest,
           foregroundColor: WijiColors.white,
           minimumSize: const Size(64, 48),
-          shape: const RoundedRectangleBorder(borderRadius: radius),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: WijiColors.forest,
+          backgroundColor: WijiColors.white,
           minimumSize: const Size(64, 48),
           side: const BorderSide(color: WijiColors.line),
-          shape: const RoundedRectangleBorder(borderRadius: radius),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: WijiColors.forest,
+        foregroundColor: WijiColors.white,
+        shape: StadiumBorder(),
       ),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
@@ -88,7 +113,6 @@ abstract final class WijiTheme {
           borderSide: BorderSide(color: WijiColors.moss, width: 2),
         ),
       ),
-      drawerTheme: const DrawerThemeData(backgroundColor: WijiColors.paper),
       listTileTheme: const ListTileThemeData(
         selectedColor: WijiColors.mossDeep,
         selectedTileColor: WijiColors.leaf,
