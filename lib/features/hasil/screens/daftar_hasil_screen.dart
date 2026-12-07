@@ -1,22 +1,244 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:wiji_mobile/core/widgets/state_views.dart';
+import 'package:wiji_mobile/core/api/api_client.dart';
+import 'package:wiji_mobile/core/theme/wiji_colors.dart';
+import 'package:wiji_mobile/features/hasil/models/detail_hasil.dart';
+import 'package:wiji_mobile/features/hasil/models/hasil_pemeriksaan.dart';
+import 'package:wiji_mobile/features/hasil/services/hasil_service.dart';
+import 'package:wiji_mobile/features/hasil/widgets/ringkasan_hasil.dart';
 import 'package:wiji_mobile/features/home/menu.dart';
 import 'package:wiji_mobile/features/home/widgets/module_scaffold.dart';
 
-/// Halaman utama Modul C (Nadya).
-// Masih isi sementara dari kerangka. Ganti `body` sama daftar hasil pemeriksaan (issue 10),
-// tapi `ModuleScaffold`-nya biarin biar judul halamannya seragam.
-class DaftarHasilScreen extends StatelessWidget {
+class DaftarHasilScreen extends StatefulWidget {
   const DaftarHasilScreen({super.key});
+
+  @override
+  State<DaftarHasilScreen> createState() => _DaftarHasilScreenState();
+}
+
+class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
+  final _service = HasilService();
+
+  List<HasilPemeriksaan> _hasil = [];
+  String? _lahanId;
+  int? _hasilId;
+  Future<DetailHasil>? _detail;
+  bool _memuat = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  String _pesanError(Object error) {
+    return error is ApiException
+        ? error.message
+        : 'Data belum bisa dimuat. Silakan coba lagi.';
+  }
+
+  Future<void> _muat() async {
+    setState(() {
+      _memuat = true;
+      _error = null;
+    });
+
+    try {
+      final data = await _service.daftar();
+      if (!mounted) return;
+
+      setState(() {
+        _hasil = data;
+        _memuat = false;
+
+        if (data.isEmpty) {
+          _lahanId = null;
+          _hasilId = null;
+          _detail = null;
+        } else {
+          // API mengurutkan hasil dari tanggal pemeriksaan terbaru.
+          final pertama = data.first;
+          _lahanId = pertama.lahanId;
+          _hasilId = pertama.id;
+          _detail = _service.detail(pertama.id);
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _memuat = false;
+        _error = _pesanError(error);
+      });
+    }
+  }
+
+  void _pilihLahan(String id) {
+    if (_lahanId == id) return;
+
+    final pertama = _hasil.firstWhere((hasil) => hasil.lahanId == id);
+
+    setState(() {
+      _lahanId = id;
+      _hasilId = pertama.id;
+      _detail = _service.detail(pertama.id);
+    });
+  }
+
+  void _pilihHasil(int? id) {
+    if (id == null || id == _hasilId) return;
+
+    setState(() {
+      _hasilId = id;
+      _detail = _service.detail(id);
+    });
+  }
+
+  String _labelHasil(HasilPemeriksaan hasil) {
+    final tanggal = hasil.tanggalPemeriksaan;
+    return '${tanggal.day}/${tanggal.month}/${tanggal.year}'
+        ' · ${hasil.asalLabel} · ${hasil.statusHasilLabel}'
+        ' · #${hasil.id}';
+  }
+
+  Widget _pesan(String pesan, {VoidCallback? cobaLagi}) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.description_outlined,
+              size: 44,
+              color: WijiColors.moss,
+            ),
+            const SizedBox(height: 16),
+            Text(pesan, textAlign: TextAlign.center),
+            if (cobaLagi != null) ...[
+              const SizedBox(height: 12),
+              TextButton(onPressed: cobaLagi, child: const Text('Coba lagi')),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return ModuleScaffold(
       menu: WijiMenu.hasil,
-      body: EmptyView(
-        icon: WijiMenu.hasil.icon,
-        title: 'Daftar hasil lagi dibikin',
-        message: 'Nanti di sini muncul hasil pemeriksaan tanah dari tiap lahan kamu.',
+      actions: [
+        IconButton(
+          tooltip: 'Muat ulang hasil',
+          onPressed: _memuat ? null : _muat,
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+      body: _isiHalaman(),
+    );
+  }
+
+  Widget _isiHalaman() {
+    if (_memuat) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null) {
+      return _pesan(_error!, cobaLagi: _muat);
+    }
+
+    if (_hasil.isEmpty) {
+      return _pesan(
+        'Belum ada hasil pemeriksaan yang bisa ditampilkan. '
+        'Hasil mandiri dapat diisi melalui web Wiji terlebih dahulu.',
+      );
+    }
+
+    final lahan = <String, String>{
+      for (final hasil in _hasil) hasil.lahanId: hasil.namaLahanTampilan,
+    };
+
+    final riwayat = _hasil.where((hasil) => hasil.lahanId == _lahanId).toList();
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final item in lahan.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(item.value),
+                        selected: _lahanId == item.key,
+                        selectedColor: WijiColors.leaf,
+                        onSelected: (_) => _pilihLahan(item.key),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Riwayat pemeriksaan',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            DropdownButton<int>(
+              value: _hasilId,
+              isExpanded: true,
+              items: [
+                for (final hasil in riwayat)
+                  DropdownMenuItem(
+                    value: hasil.id,
+                    child: Text(
+                      _labelHasil(hasil),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: _pilihHasil,
+            ),
+            const SizedBox(height: 16),
+            FutureBuilder<DetailHasil>(
+              key: ValueKey(_hasilId),
+              future: _detail,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return _pesan(
+                    _pesanError(snapshot.error!),
+                    cobaLagi: () {
+                      setState(() {
+                        _detail = _service.detail(_hasilId!);
+                      });
+                    },
+                  );
+                }
+
+                if (!snapshot.hasData) {
+                  return _pesan('Detail hasil tidak tersedia.');
+                }
+
+                return RingkasanHasil(detail: snapshot.data!);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
