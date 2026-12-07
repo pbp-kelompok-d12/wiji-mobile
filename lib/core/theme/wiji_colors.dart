@@ -9,6 +9,9 @@ abstract final class WijiColors {
   // Hijau hutan buat aksi utama dan panel gelap.
   static const forest = Color(0xFF142019);
   static const forestSoft = Color(0xFF2A3A2F);
+  // Lingkaran samar sama teks redup di atas latar hutan (layar pembuka).
+  static const forestMist = Color(0xFF1D2E23);
+  static const sage = Color(0xFF9AA69C);
 
   // Lumut buat aksen, tautan, dan item yang lagi dipilih.
   static const moss = Color(0xFF2F6B3F);
