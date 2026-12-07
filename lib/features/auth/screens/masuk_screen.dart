@@ -64,12 +64,7 @@ class _MasukScreenState extends State<MasukScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Masuk',
-                style: textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+              Text('Masuk', style: WijiFont.display(26)),
               const SizedBox(height: WijiSpacing.lg),
               TextFormField(
                 controller: _username,

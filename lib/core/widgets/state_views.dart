@@ -144,10 +144,7 @@ class _StateMessage extends StatelessWidget {
               const SizedBox(height: 20),
               Text(
                 title,
-                style: textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
-                ),
+                style: WijiFont.display(22, tinggi: 1.2),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: WijiSpacing.sm),

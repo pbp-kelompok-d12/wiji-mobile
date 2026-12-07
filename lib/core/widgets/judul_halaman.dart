@@ -3,7 +3,7 @@ import 'package:wiji_mobile/core/theme/wiji_colors.dart';
 import 'package:wiji_mobile/core/theme/wiji_theme.dart';
 
 /// Judul besar di atas halaman utama tiap tab, misalnya "Lahan _kamu._".
-/// [aksen] ditulis miring warna lumut, sama kayak judul di halaman masuk.
+/// [aksen] ditulis pakai Fraunces miring, sama kayak judul di desain.
 class JudulHalaman extends StatelessWidget {
   const JudulHalaman({
     super.key,
@@ -44,22 +44,13 @@ class JudulHalaman extends StatelessWidget {
                       text: aksen == null ? judul : '$judul ',
                       children: [
                         if (aksen != null)
-                          TextSpan(
-                            text: aksen,
-                            style: const TextStyle(
-                              color: WijiColors.moss,
-                              fontStyle: FontStyle.italic,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                          TextSpan(text: aksen, style: WijiFont.miring()),
                       ],
                     ),
-                    style: const TextStyle(
-                      fontSize: 32,
-                      height: 1.1,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.6,
-                      color: WijiColors.ink,
+                    style: WijiFont.display(
+                      32,
+                      warna: WijiColors.ink,
+                      tinggi: 1.1,
                     ),
                   ),
                 ),

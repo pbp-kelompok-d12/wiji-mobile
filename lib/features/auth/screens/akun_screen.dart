@@ -73,11 +73,7 @@ class _Profil extends StatelessWidget {
           backgroundColor: WijiColors.leaf,
           child: Text(
             akun.inisial,
-            style: const TextStyle(
-              color: WijiColors.mossDeep,
-              fontSize: 30,
-              fontWeight: FontWeight.w700,
-            ),
+            style: WijiFont.display(30, warna: WijiColors.mossDeep),
           ),
         ),
         const SizedBox(height: WijiSpacing.md),
@@ -86,7 +82,7 @@ class _Profil extends StatelessWidget {
           child: Text(
             akun.nama,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+            style: WijiFont.display(26),
           ),
         ),
         const SizedBox(height: 6),
@@ -156,7 +152,12 @@ class _KartuInfo extends StatelessWidget {
             children: [
               Text(
                 'Tentang Wiji',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontFamily: WijiFont.judul,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.44,
+                ),
               ),
               SizedBox(height: 12),
               Text(
