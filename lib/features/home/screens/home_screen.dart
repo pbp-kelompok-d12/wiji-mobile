@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:wiji_mobile/core/theme/wiji_colors.dart';
 import 'package:wiji_mobile/core/theme/wiji_theme.dart';
+import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/home/menu.dart';
 import 'package:wiji_mobile/features/home/widgets/app_drawer.dart';
 import 'package:wiji_mobile/features/home/widgets/menu_card.dart';
 
-/// Beranda: halaman pertama dan halaman paling bawah di tumpukan navigasi.
-// Nanti (issue 14) isinya disesuaiin sama peran dan ditambah ringkasan data.
+/// Beranda: halaman pertama habis masuk dan halaman paling bawah di tumpukan navigasi.
+/// Kartu menunya ikut peran akun.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -41,6 +43,7 @@ class _Sambutan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final akun = context.watch<Sesi>().akun;
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: WijiColors.forest,
@@ -52,7 +55,9 @@ class _Sambutan extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Selamat datang di Wiji',
+              akun == null
+                  ? 'Selamat datang di Wiji'
+                  : 'Halo, ${akun.namaDepan}!',
               style: textTheme.titleLarge?.copyWith(
                 color: WijiColors.white,
                 fontWeight: FontWeight.w700,
@@ -76,6 +81,7 @@ class _DaftarMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final menu = WijiMenu.untuk(context.watch<Sesi>().akun?.peran);
     return LayoutBuilder(
       builder: (context, constraints) {
         // HP: satu kolom. Tablet atau browser lebar: dua sampai tiga kolom.
@@ -90,10 +96,10 @@ class _DaftarMenu extends StatelessWidget {
           spacing: WijiSpacing.md,
           runSpacing: WijiSpacing.md,
           children: [
-            for (final menu in WijiMenu.values)
+            for (final item in menu)
               SizedBox(
                 width: lebarKartu,
-                child: MenuCard(menu: menu),
+                child: MenuCard(menu: item),
               ),
           ],
         );
