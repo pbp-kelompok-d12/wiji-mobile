@@ -142,7 +142,15 @@ flutter pub get
 flutter run              # pilih emulator Android, HP, atau Chrome
 ```
 
-Pertama kali dibuka, aplikasi nampilin layar pembuka terus halaman masuk. Akun yang dipakai sama kayak akun di web Wiji, atau daftar akun pemilik lahan baru langsung dari aplikasi. Habis masuk, aplikasi inget login-nya sampai kamu pilih **Keluar** di drawer.
+Pertama kali dibuka, aplikasi nampilin layar pembuka terus halaman masuk. Akun yang dipakai sama kayak akun di web Wiji, atau daftar akun pemilik lahan baru langsung dari aplikasi. Habis masuk, aplikasi inget login-nya sampai kamu pilih **Keluar** di halaman Akun (ketuk avatar di beranda, atau tab Akun buat petugas dan admin).
+
+Navigasinya pakai bar bawah yang isinya ikut peran:
+
+| Peran | Tab di bar bawah |
+|---|---|
+| Pemilik lahan | Beranda, Lahan, Pesanan, Hasil, Tanaman (Rekomendasi, Rencana, Katalog) |
+| Petugas | Tugas, Hasil, Katalog, Akun |
+| Admin | Katalog, Akun |
 
 Ngecek kode sebelum bikin PR:
 
@@ -168,17 +176,18 @@ lib/
 ├── core/              # dipakai bareng semua modul
 │   ├── api/           # ApiClient dan alamat server
 │   ├── theme/         # warna, tema, dan jarak Wiji
-│   └── widgets/       # tampilan loading, gagal, dan kosong
+│   ├── utils/         # format tanggal
+│   └── widgets/       # judul halaman, bar atas, segmen, plus tampilan loading, gagal, dan kosong
 └── features/
-    ├── auth/          # layar pembuka, masuk, daftar, dan sesi login
-    ├── home/          # beranda, drawer, dan daftar menu per peran
+    ├── auth/          # layar pembuka, masuk, daftar, akun, dan sesi login
+    ├── home/          # beranda, bar navigasi bawah, dan tab per peran
     ├── lahan/         # Modul A
     ├── pemeriksaan/   # Modul B
     ├── hasil/         # Modul C
     ├── katalog/       # Modul D
     └── rekomendasi/   # Modul E
 assets/images/         # logo dan foto buat layar pembuka, masuk, dan daftar
-test/                  # test ApiClient, login, beranda, dan navigasi
+test/                  # test ApiClient, login, beranda, navigasi, dan model pesanan
 ```
 
 ## Alur Kerja Tim

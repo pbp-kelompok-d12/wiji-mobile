@@ -240,6 +240,7 @@ Aturannya:
 - Data dari API diubah jadi class model pakai `fromJson`. Jangan baca `Map` mentah di widget.
 - Tiap halaman yang ngambil data wajib punya 3 keadaan: **lagi loading**, **gagal** (ada tombol coba lagi), dan **kosong**.
 - Warna, ukuran teks, dan jarak ambil dari tema (`lib/core/theme/`). Jangan nulis kode warna langsung di halaman. Kalau butuh widget yang sama di dua tempat, taruh di `core/widgets/`.
+- Halaman utama modul pakai `ModuleScaffold` (judul besar kayak "Lahan _kamu._", tampil di atas bar navigasi bawah). Halaman detail atau form di-push biasa dan pakai `BarAtas` buat tombol kembali.
 - Form wajib ada validasi, tombol kirim dimatiin pas lagi ngirim (biar nggak dobel), dan habis berhasil muncul `SnackBar`.
 - Nama file `snake_case`, nama class `UpperCamelCase`. Istilah ikut Django (`Lahan`, `Pesanan`, `Hasil`, `Tanaman`, `Rencana`) biar gampang dicocokin.
 - Komentar secukupnya, di bagian yang butuh penjelasan aja.
@@ -271,8 +272,9 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 **Yang dibikin:**
 
 - Pasang DRF di Django, rute `/api/v1/`, `api_urls.py` kosong di tiap app, permission dan autentikasi bareng.
-- Project Flutter, tema warna Wiji (diambil dari `wiji.css`), `ApiClient`, widget umum, navigasi per peran.
-- Halaman masuk, daftar, dan beranda (ringkasan sesuai peran).
+- Project Flutter, tema warna Wiji (diambil dari `wiji.css`), `ApiClient`, widget umum.
+- Bar navigasi bawah per peran (pemilik: Beranda, Lahan, Pesanan, Hasil, Tanaman; petugas: Tugas, Hasil, Katalog, Akun; admin: Katalog, Akun). Tab Tanaman isinya segmen Rekomendasi, Rencana, dan Katalog.
+- Halaman masuk, daftar, beranda pemilik (pesanan yang lagi jalan plus jalan pintas), dan halaman Akun buat keluar.
 - Logo aplikasi, build APK, rilis di GitHub dan Bitrise.
 
 **Endpoint:**
@@ -477,5 +479,4 @@ Dokumen laboratorium tetap diunggah dan diunduh lewat web.
 
 ## Yang Masih Perlu Disepakati
 
-1. **Navigasi.** Usulan: drawer dengan menu sesuai peran, plus kartu menu di beranda (kayak Tutorial 09). Kalau desain Figma milih bar bawah, ikut Figma.
-2. **Admin di HP cuma kelola katalog.** Sisanya tetap di web.
+1. **Admin di HP cuma kelola katalog.** Sisanya tetap di web.
