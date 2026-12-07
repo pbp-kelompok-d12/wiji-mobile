@@ -5,11 +5,17 @@ import 'package:wiji_mobile/features/home/screens/home_screen.dart';
 import 'package:wiji_mobile/features/home/widgets/menu_card.dart';
 import 'package:wiji_mobile/main.dart';
 
+import 'helpers/server_palsu.dart';
+
 Future<void> pumpApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const WijiApp());
+  // Udah masuk sebagai pemilik, jadi semua menu muncul.
+  await tester.pumpWidget(
+    WijiApp(sesi: ServerPalsu().sesi(tokenTersimpan: tokenAsli)),
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<void> pilihDiDrawer(WidgetTester tester, String label) async {

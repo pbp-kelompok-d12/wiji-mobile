@@ -5,6 +5,12 @@ import 'package:wiji_mobile/features/home/screens/home_screen.dart';
 import 'package:wiji_mobile/features/home/widgets/menu_card.dart';
 import 'package:wiji_mobile/main.dart';
 
+import 'helpers/server_palsu.dart';
+
+/// Aplikasi yang udah masuk sebagai pemilik, biar langsung di beranda.
+WijiApp appPemilik() =>
+    WijiApp(sesi: ServerPalsu().sesi(tokenTersimpan: tokenAsli));
+
 void main() {
   testWidgets('aplikasi kebuka di beranda dengan kartu tiap modul', (
     tester,
@@ -14,7 +20,8 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const WijiApp());
+    await tester.pumpWidget(appPemilik());
+    await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Wiji'), findsOneWidget);
@@ -33,9 +40,10 @@ void main() {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-        child: const WijiApp(),
+        child: appPemilik(),
       ),
     );
+    await tester.pumpAndSettle();
 
     // Nggak ada overflow; kartu terakhir masih bisa dicapai pakai scroll.
     await tester.scrollUntilVisible(
