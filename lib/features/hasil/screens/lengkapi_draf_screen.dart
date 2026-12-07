@@ -7,6 +7,8 @@ import 'package:wiji_mobile/features/hasil/screens/kelola_kontaminan_screen.dart
 import 'package:wiji_mobile/features/hasil/screens/kelola_unsur_hara_screen.dart';
 import 'package:wiji_mobile/features/hasil/services/hasil_service.dart';
 import 'package:wiji_mobile/features/hasil/widgets/ringkasan_hasil.dart';
+import 'package:wiji_mobile/core/theme/wiji_colors.dart';
+import 'package:wiji_mobile/core/theme/wiji_theme.dart';
 
 class LengkapiDrafScreen extends StatefulWidget {
   const LengkapiDrafScreen({
@@ -43,9 +45,8 @@ class _LengkapiDrafScreenState extends State<LengkapiDrafScreen> {
   }
 
   Future<void> _buka(Widget halaman) async {
-    await Navigator.of(context).push<Object?>(
-      MaterialPageRoute<Object?>(builder: (_) => halaman),
-    );
+    await Navigator.of(context)
+        .push<Object?>(MaterialPageRoute<Object?>(builder: (_) => halaman));
     if (mounted) _muatUlang();
   }
 
@@ -129,72 +130,159 @@ class _LengkapiDrafScreenState extends State<LengkapiDrafScreen> {
             final hasil = detail.hasil;
             final pesananId = detail.pesananId ?? widget.pesananId;
             final bisaKelola = detail.bolehKelolaDraf && !_memfinalkan;
-            return ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Text(
-                  hasil.namaLahanTampilan,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 16),
-                RingkasanHasil(detail: detail),
-                const SizedBox(height: 16),
-                if (detail.bolehKelolaDraf) ...[
-                  OutlinedButton(
-                    onPressed: bisaKelola && pesananId != null
-                        ? () => _buka(
-                            FormHasilMandiriScreen(
-                              service: widget.service,
-                              detailAwal: detail,
-                              pesananId: pesananId,
-                              namaLahanTugas: hasil.namaLahanTampilan,
-                            ),
-                          )
-                        : null,
-                    child: const Text('Ubah data dasar'),
-                  ),
-                  OutlinedButton(
-                    onPressed: bisaKelola
-                        ? () => _buka(
-                            KelolaUnsurHaraScreen(
-                              detail: detail,
-                              service: widget.service,
-                            ),
-                          )
-                        : null,
-                    child: const Text('Kelola unsur hara'),
-                  ),
-                ],
-                OutlinedButton(
-                  onPressed: _memfinalkan
-                      ? null
-                      : () => _buka(
-                          KelolaKontaminanScreen(
-                            detail: detail,
-                            service: widget.service,
-                            bolehKelola: detail.bolehKelolaDraf,
+            final dataDasarLengkap =
+                hasil.ph != null &&
+                detail.kelembapan != null &&
+                detail.bahanOrganik != null &&
+                detail.tekstur.trim().isNotEmpty;
+
+            return Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(20),
+                        children: [
+                          Text(
+                            hasil.statusHasilLabel,
+                            style: const TextStyle(color: WijiColors.inkSoft),
                           ),
-                        ),
-                  child: Text('Kontaminan (${detail.kontaminan.length})'),
-                ),
-                if (_pesanFinalisasi != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      _pesanFinalisasi!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                          const SizedBox(height: 6),
+                          Text(
+                            hasil.namaLahanTampilan,
+                            style: WijiFont.display(30, tinggi: 1.1),
+                          ),
+                          const SizedBox(height: 20),
+                          if (detail.bolehKelolaDraf) ...[
+                            Card(
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  ListTile(
+                                    leading: Icon(
+                                      dataDasarLengkap
+                                          ? Icons.check_circle_outline
+                                          : Icons.edit_outlined,
+                                    ),
+                                    title: const Text('Data dasar'),
+                                    subtitle: const Text(
+                                      'pH, kelembapan, tekstur, bahan organik',
+                                    ),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: bisaKelola && pesananId != null
+                                        ? () => _buka(
+                                            FormHasilMandiriScreen(
+                                              service: widget.service,
+                                              detailAwal: detail,
+                                              pesananId: pesananId,
+                                              namaLahanTugas:
+                                                  hasil.namaLahanTampilan,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  const Divider(height: 1),
+                                  ListTile(
+                                    leading: const Icon(Icons.science_outlined),
+                                    title: const Text('Unsur hara'),
+                                    subtitle: Text(
+                                      '${detail.unsurHara.length} pengukuran',
+                                    ),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: bisaKelola
+                                        ? () => _buka(
+                                            KelolaUnsurHaraScreen(
+                                              detail: detail,
+                                              service: widget.service,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  const Divider(height: 1),
+                                  ListTile(
+                                    leading: const Icon(
+                                      Icons.warning_amber_outlined,
+                                    ),
+                                    title: const Text('Kontaminan'),
+                                    subtitle: Text(
+                                      '${detail.kontaminan.length} temuan',
+                                    ),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: bisaKelola
+                                        ? () => _buka(
+                                            KelolaKontaminanScreen(
+                                              detail: detail,
+                                              service: widget.service,
+                                              bolehKelola: true,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: WijiColors.paperDeep,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: const Text(
+                                'Dokumen laboratorium diunggah lewat web. '
+                                'Setelah hasil final, pesanan jadi Selesai.',
+                              ),
+                            ),
+                          ] else ...[
+                            RingkasanHasil(detail: detail),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: () => _buka(
+                                KelolaKontaminanScreen(
+                                  detail: detail,
+                                  service: widget.service,
+                                  bolehKelola: false,
+                                ),
+                              ),
+                              child: Text(
+                                'Lihat kontaminan (${detail.kontaminan.length})',
+                              ),
+                            ),
+                          ],
+                          if (_pesanFinalisasi != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              _pesanFinalisasi!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                  ),
-                if (detail.bolehKelolaDraf)
-                  FilledButton(
-                    onPressed: bisaKelola ? _finalisasi : null,
-                    child: Text(
-                      _memfinalkan ? 'Memfinalkan…' : 'Finalin hasil',
-                    ),
-                  ),
-              ],
+                    if (detail.bolehKelolaDraf)
+                      SafeArea(
+                        top: false,
+                        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: WijiColors.moss,
+                            minimumSize: const Size.fromHeight(52),
+                          ),
+                          onPressed: bisaKelola ? _finalisasi : null,
+                          child: Text(
+                            _memfinalkan ? 'Memfinalkan…' : 'Finalin hasil',
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             );
           },
         ),
