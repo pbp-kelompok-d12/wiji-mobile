@@ -151,5 +151,9 @@ class HasilService {
     throw ApiException('Status penyimpanan draf belum bisa dipastikan.');
   }
 
+  Future<void> finalisasiHasil(int hasilId) async {
+    await _api.post('hasil/$hasilId/finalisasi/');
+  }
+
 
 }

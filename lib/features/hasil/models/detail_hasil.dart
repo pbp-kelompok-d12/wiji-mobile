@@ -78,6 +78,7 @@ class DetailHasil {
     required this.unsurHara,
     this.kontaminan = const [],
     this.bolehUbahMandiri = false,
+    this.bolehKelolaDraf = false,
   });
 
   final HasilPemeriksaan hasil;
@@ -89,6 +90,7 @@ class DetailHasil {
   final List<PengukuranUnsurHara> unsurHara;
   final List<TemuanKontaminan> kontaminan;
   final bool bolehUbahMandiri;
+  final bool bolehKelolaDraf;
 
   factory DetailHasil.fromJson(Map<String, dynamic> json) {
     return DetailHasil(
@@ -103,6 +105,7 @@ class DetailHasil {
       catatan: (json['catatan'] as String?) ?? '',
       adaDokumen: json['ada_dokumen'] as bool,
       bolehUbahMandiri: json['boleh_ubah_mandiri'] == true,
+      bolehKelolaDraf: json['boleh_kelola_draf'] == true,
       kontaminan: [
         for (final item in json['contaminant_findings'] as List? ?? [])
           TemuanKontaminan.fromJson(Map<String, dynamic>.from(item as Map)),
