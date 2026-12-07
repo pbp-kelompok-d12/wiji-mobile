@@ -16,6 +16,7 @@ class ModuleScaffold extends StatelessWidget {
     this.floatingActionButton,
     this.judul,
     this.aksen,
+    this.label,
   });
 
   final WijiMenu menu;
@@ -28,6 +29,9 @@ class ModuleScaffold extends StatelessWidget {
   /// Ganti judul bawaan dari [menu], misalnya "Tugas _kamu._" buat petugas.
   final String? judul;
   final String? aksen;
+
+  /// Tulisan kecil di atas judul, misalnya "3 tugas berjalan".
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +48,7 @@ class ModuleScaffold extends StatelessWidget {
             JudulHalaman(
               judul: judul ?? menu.label,
               aksen: aksen ?? menu.aksen,
+              label: label,
               kanan: actions == null
                   ? null
                   : Row(mainAxisSize: MainAxisSize.min, children: actions!),

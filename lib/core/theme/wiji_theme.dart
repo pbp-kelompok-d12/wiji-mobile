@@ -10,6 +10,40 @@ abstract final class WijiSpacing {
   static const xl = 32.0;
 }
 
+/// Font dari desain Figma, sama kayak web. Teks biasa pakai Plus Jakarta Sans
+/// (udah jadi bawaan tema), judul sama angka besar pakai Bricolage Grotesque,
+/// kata aksen kayak "kamu." pakai Fraunces miring.
+abstract final class WijiFont {
+  static const teks = 'PlusJakartaSans';
+  static const judul = 'BricolageGrotesque';
+  static const aksen = 'Fraunces';
+
+  /// Gaya judul tebal. Hurufnya dirapetin dikit dan angkanya sama lebar,
+  /// biar tanggal kayak "3 Okt" nggak goyang.
+  static TextStyle display(double ukuran, {Color? warna, double? tinggi}) {
+    return TextStyle(
+      fontFamily: judul,
+      fontSize: ukuran,
+      fontWeight: FontWeight.w700,
+      letterSpacing: ukuran * -0.02,
+      height: tinggi,
+      color: warna,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+
+  /// Gaya kata aksen. Warnanya ngikut teks di sekitarnya kalau nggak diisi.
+  static TextStyle miring({Color? warna}) {
+    return TextStyle(
+      fontFamily: aksen,
+      fontStyle: FontStyle.italic,
+      fontWeight: FontWeight.w400,
+      letterSpacing: 0,
+      color: warna,
+    );
+  }
+}
+
 /// Tema Material buat seluruh aplikasi. Tombol, kartu, sama input udah ikut
 /// warna Wiji dari sini, jadi widget di halaman cukup pakai bawaan.
 abstract final class WijiTheme {
@@ -28,6 +62,7 @@ abstract final class WijiTheme {
   static ThemeData get light {
     final base = ThemeData(
       useMaterial3: true,
+      fontFamily: WijiFont.teks,
       colorScheme: ColorScheme.fromSeed(
         seedColor: WijiColors.moss,
         primary: WijiColors.forest,

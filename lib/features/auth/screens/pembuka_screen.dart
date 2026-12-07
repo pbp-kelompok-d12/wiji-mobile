@@ -38,18 +38,15 @@ class PembukaScreen extends StatelessWidget {
                     const SizedBox(height: WijiSpacing.md),
                     Text(
                       'WIJI',
-                      style: textTheme.displaySmall?.copyWith(
-                        color: WijiColors.white,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1,
-                      ),
+                      style: WijiFont.display(
+                        40,
+                        warna: WijiColors.white,
+                      ).copyWith(letterSpacing: 0.8),
                     ),
                     Text(
                       'kenali tanahmu.',
-                      style: textTheme.titleMedium?.copyWith(
-                        color: WijiColors.mint,
-                        fontStyle: FontStyle.italic,
-                      ),
+                      style: WijiFont.miring(warna: WijiColors.mint)
+                          .copyWith(fontSize: 18),
                     ),
                     const SizedBox(height: WijiSpacing.xl * 2),
                     if (gagal) ...[

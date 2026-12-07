@@ -17,7 +17,7 @@ class AuthLayout extends StatelessWidget {
   /// Path gambar di `assets/images/`.
   final String gambar;
 
-  /// Judul besar di atas foto. [judulMiring] ditulis miring warna mint di belakangnya.
+  /// Judul besar di atas foto. [judulMiring] ditulis Fraunces miring warna mint di belakangnya.
   final String judul;
   final String judulMiring;
   final Widget child;
@@ -27,7 +27,6 @@ class AuthLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final bisaBalik = Navigator.of(context).canPop();
 
     return Scaffold(
@@ -97,18 +96,16 @@ class AuthLayout extends StatelessWidget {
                                   children: [
                                     TextSpan(
                                       text: judulMiring,
-                                      style: const TextStyle(
-                                        color: WijiColors.mint,
-                                        fontStyle: FontStyle.italic,
-                                        fontWeight: FontWeight.w500,
+                                      style: WijiFont.miring(
+                                        warna: WijiColors.mint,
                                       ),
                                     ),
                                   ],
                                 ),
-                                style: textTheme.headlineMedium?.copyWith(
-                                  color: WijiColors.white,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.1,
+                                style: WijiFont.display(
+                                  34,
+                                  warna: WijiColors.white,
+                                  tinggi: 1.1,
                                 ),
                               ),
                             ),

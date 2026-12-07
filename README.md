@@ -102,7 +102,14 @@ Semua endpoint ada di web Wiji, di bawah `/api/v1/`, dan dibikin pakai Django RE
 | B. Pemesanan | GET | `jenis-pemeriksaan/` | Login | Pilihan jenis pemeriksaan yang aktif |
 | B. Pemesanan | GET | `pesanan/` | Pemilik | Pesanan sendiri, bisa difilter `?status=` |
 | B. Pemesanan | POST | `pesanan/` | Pemilik | Pesan pemeriksaan baru |
-| B. Pemesanan | GET | `pesanan/<id>/` | Pemilik | Detail pesanan plus riwayatnya |
+| B. Pemesanan | GET | `pesanan/pilihan-lahan/` | Pemilik | Lahan buat form pesan, plus bisa dipesan atau nggak dan alasannya |
+| B. Pemesanan | GET | `pesanan/<id>/` | Pemilik | Detail pesanan plus riwayat dan tombol yang boleh muncul |
+| B. Pemesanan | PATCH | `pesanan/<id>/` | Pemilik | Ubah usulan tanggal, sesi, catatan (cuma pas masih Diajukan) |
+| B. Pemesanan | POST | `pesanan/<id>/batalkan/` | Pemilik | Batalin pesanan, alasan wajib |
+| B. Pemesanan | POST | `pesanan/<id>/jadwal-ulang/` | Pemilik | Minta jadwal ulang, status balik ke Dikonfirmasi |
+| B. Pemesanan | GET | `tugas/` | Petugas | Tugas sendiri, jadwal terdekat duluan, bisa difilter `?status=` |
+| B. Pemesanan | GET | `tugas/<id>/` | Petugas | Detail tugas plus lokasi lahan dan pemilik |
+| B. Pemesanan | POST | `tugas/<id>/lanjut/` | Petugas | Majuin status satu langkah (Dijadwalkan → Sampel diambil → Diproses) |
 | C. Hasil | GET | `hasil/` | Login | Hasil yang boleh diliat, bisa difilter `?lahan=` dan `?asal=` |
 | C. Hasil | GET | `hasil/<id>/` | Login | Detail hasil plus unsur hara dan kontaminan |
 | E. Rekomendasi | GET | `lahan/<uuid>/rekomendasi/` | Pemilik | Tanaman yang cocok buat satu lahan |
@@ -116,7 +123,6 @@ Cara nyoba: masuk lewat `/api-auth/login/` di web Wiji, terus buka alamat endpoi
 | Modul | Endpoint utama |
 |---|---|
 | A. Lahan | `lahan/`, `lahan/<uuid>/`, `lahan/<uuid>/arsip/`, `lahan/<uuid>/pulihkan/`, `tujuan-pengelolaan/`, `lokasi/cari/` |
-| B. Pemesanan | `pesanan/<id>/batalkan/`, `pesanan/<id>/jadwal-ulang/`, `tugas/`, `tugas/<id>/`, `tugas/<id>/lanjut/` |
 | C. Hasil | `hasil/<id>/unsur-hara/`, `hasil/<id>/kontaminan/`, `tugas/<pesanan_id>/hasil/`, `hasil/<id>/finalisasi/` |
 | D. Katalog | `tanaman/`, `tanaman/<id>/`, `tanaman/<id>/arsip/`, `tanaman/<id>/pulihkan/`, `jenis-kontaminan/` |
 | E. Rekomendasi | `lahan/<uuid>/hasil-final/`, simpan `rencana/`, ubah dan hapus `rencana/<id>/` |
@@ -187,7 +193,8 @@ lib/
     ├── katalog/       # Modul D
     └── rekomendasi/   # Modul E
 assets/images/         # logo dan foto buat layar pembuka, masuk, dan daftar
-test/                  # test ApiClient, login, beranda, navigasi, dan model pesanan
+assets/fonts/          # font dari desain (Plus Jakarta Sans, Bricolage Grotesque, Fraunces) plus lisensi OFL
+test/                  # test ApiClient, login, beranda, navigasi, dan Modul B
 ```
 
 ## Alur Kerja Tim

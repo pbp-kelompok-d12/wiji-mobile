@@ -23,7 +23,12 @@ abstract final class WijiColors {
 
   // Tanah liat buat aksen kedua.
   static const clay = Color(0xFF8B5A3C);
+  static const clayDeep = Color(0xFF6E4228);
   static const sand = Color(0xFFF3E8DD);
+
+  // Kuning jerami buat status yang lagi dikerjain (diproses).
+  static const sun = Color(0xFFF5ECD2);
+  static const sunDeep = Color(0xFF6B4508);
 
   // Biru langit buat hal yang nyangkut pemeriksaan (ikon pesan periksa, status dipesan).
   static const sky = Color(0xFFCFDFEC);
@@ -36,11 +41,18 @@ abstract final class WijiColors {
   static const line = Color(0xFFE2DCCD);
   // Kotak abu-abu pengganti isi pas lagi loading (skeleton).
   static const skeleton = Color(0xFFE7E1D3);
+  // Kertas pudar buat pilihan yang nggak bisa dipilih, sama garis lingkaran radio.
+  static const paperDim = Color(0xFFEFEAE0);
+  static const stone = Color(0xFFC9C1AE);
   static const ink = Color(0xFF1C2620);
   static const inkSoft = Color(0xFF4F5A52);
+  // Teks di catatan abu-abu dan lencana netral, sama teks yang lagi nggak aktif.
+  static const bark = Color(0xFF2E3A31);
+  static const inkFaint = Color(0xFF6B756D);
   static const white = Color(0xFFFFFFFF);
 
   // Merah bata buat error dan aksi berbahaya (hapus, batal).
   static const brick = Color(0xFFA33A2C);
+  static const brickDeep = Color(0xFF7E2A1F);
   static const brickBg = Color(0xFFF7E1DC);
 }
