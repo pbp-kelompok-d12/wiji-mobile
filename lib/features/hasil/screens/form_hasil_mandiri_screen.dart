@@ -147,7 +147,7 @@ class _FormHasilMandiriScreenState extends State<FormHasilMandiriScreen> {
     return PopScope(
       canPop: !_menyimpan,
       child: Scaffold(
-        appBar: AppBar(title: Text(judul)),
+        appBar: AppBar(title: Text(judul)
         ),
         body: FutureBuilder<Map<String, String>>(
           future: _lahan,
