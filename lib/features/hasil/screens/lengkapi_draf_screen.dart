@@ -12,12 +12,12 @@ class LengkapiDrafScreen extends StatefulWidget {
   const LengkapiDrafScreen({
     super.key,
     required this.hasilId,
-    required this.pesananId,
+    this.pesananId,
     required this.service,
   });
 
   final int hasilId;
-  final int pesananId;
+  final int? pesananId;
   final HasilService service;
 
   @override
@@ -127,6 +127,7 @@ class _LengkapiDrafScreenState extends State<LengkapiDrafScreen> {
             }
 
             final hasil = detail.hasil;
+            final pesananId = detail.pesananId ?? widget.pesananId;
             final bisaKelola = detail.bolehKelolaDraf && !_memfinalkan;
             return ListView(
               padding: const EdgeInsets.all(20),
@@ -140,12 +141,12 @@ class _LengkapiDrafScreenState extends State<LengkapiDrafScreen> {
                 const SizedBox(height: 16),
                 if (detail.bolehKelolaDraf) ...[
                   OutlinedButton(
-                    onPressed: bisaKelola
+                    onPressed: bisaKelola && pesananId != null
                         ? () => _buka(
                             FormHasilMandiriScreen(
                               service: widget.service,
                               detailAwal: detail,
-                              pesananId: widget.pesananId,
+                              pesananId: pesananId,
                               namaLahanTugas: hasil.namaLahanTampilan,
                             ),
                           )

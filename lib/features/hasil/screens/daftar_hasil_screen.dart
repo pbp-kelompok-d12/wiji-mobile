@@ -12,6 +12,9 @@ import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/hasil/screens/form_hasil_mandiri_screen.dart';
 import 'package:wiji_mobile/features/hasil/screens/kelola_unsur_hara_screen.dart';
 import 'package:wiji_mobile/features/hasil/screens/kelola_kontaminan_screen.dart';
+import 'package:wiji_mobile/core/utils/tanggal.dart';
+import 'package:wiji_mobile/features/hasil/screens/lengkapi_draf_screen.dart';
+
 
 class DaftarHasilScreen extends StatefulWidget {
   const DaftarHasilScreen({super.key});
@@ -21,20 +24,25 @@ class DaftarHasilScreen extends StatefulWidget {
 }
 
 class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
-  final _service = HasilService();
+  late final _service = HasilService(api: context.read<Sesi>().api);
 
   List<HasilPemeriksaan> _hasil = [];
   String? _lahanId;
   int? _hasilId;
   Future<DetailHasil>? _detail;
-  bool _memuat = true;
+  bool _memuat = false;
+  bool _tabAktif = false;
+  bool _lihatFinal = false;
   bool _menghapus = false;
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    _muat();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final aktif = TickerMode.valuesOf(context).enabled;
+    final baruDibuka = aktif && !_tabAktif;
+    _tabAktif = aktif;
+    if (baruDibuka) _muat();
   }
 
   String _pesanError(Object error) {
@@ -44,20 +52,23 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
   }
 
   Future<void> _muat({int? pilihId}) async {
+    if (_memuat) return;
+    final petugas = context.read<Sesi>().akun?.isPetugas ?? false;
+
     setState(() {
       _memuat = true;
       _error = null;
     });
 
     try {
-      final data = await _service.daftar();
+      final data = await _service.daftar(asal: petugas ? 'wiji' : null);
       if (!mounted) return;
 
       setState(() {
         _hasil = data;
         _memuat = false;
 
-        if (data.isEmpty) {
+        if (data.isEmpty || petugas) {
           _lahanId = null;
           _hasilId = null;
           _detail = null;
@@ -222,6 +233,7 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
   @override
   Widget build(BuildContext context) {
     final pemilik = context.watch<Sesi>().akun?.isPemilik ?? false;
+    final petugas = context.watch<Sesi>().akun?.isPetugas ?? false;
 
     return ModuleScaffold(
       menu: WijiMenu.hasil,
@@ -238,7 +250,82 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
           icon: const Icon(Icons.refresh),
         ),
       ],
-      body: _isiHalaman(),
+      body: petugas ? _isiPetugas() : _isiHalaman(),
+    );
+  }
+
+  Future<void> _bukaHasilPetugas(HasilPemeriksaan hasil) async {
+    final difinalkan = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => LengkapiDrafScreen(
+          hasilId: hasil.id,
+          service: _service,
+        ),
+      ),
+    );
+    if (!mounted) return;
+
+    if (difinalkan == true) {
+      setState(() => _lihatFinal = true);
+    }
+    await _muat();
+  }
+
+  Widget _isiPetugas() {
+    if (_memuat) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return _pesan(_error!, cobaLagi: _muat);
+    }
+
+    final draf = _hasil.where((hasil) => hasil.statusHasil == 'draf').toList();
+    final finalisasi =
+        _hasil.where((hasil) => hasil.statusHasil == 'final').toList();
+    final pilihan = _lihatFinal ? finalisasi : draf;
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: Text('Draf · ${draf.length}'),
+                  selected: !_lihatFinal,
+                  onSelected: (_) => setState(() => _lihatFinal = false),
+                ),
+                ChoiceChip(
+                  label: Text('Final · ${finalisasi.length}'),
+                  selected: _lihatFinal,
+                  onSelected: (_) => setState(() => _lihatFinal = true),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (pilihan.isEmpty)
+              _pesan(
+                _lihatFinal
+                    ? 'Belum ada hasil final.'
+                    : 'Belum ada draf. Buka tugas Diproses untuk mengisi hasil.',
+              ),
+            for (final hasil in pilihan)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(hasil.namaLahanTampilan),
+                  subtitle: Text(tanggalPanjang(hasil.tanggalPemeriksaan)),
+                  trailing: Text(hasil.statusHasilLabel),
+                  onTap: () => _bukaHasilPetugas(hasil),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -350,7 +437,7 @@ class _DaftarHasilScreenState extends State<DaftarHasilScreen> {
                             : 'Lihat temuan kontaminan',
                       ),
                     ),
-                    
+
                     if (detail.bolehUbahMandiri) ...[
                       const SizedBox(height: 16),
                       Wrap(
