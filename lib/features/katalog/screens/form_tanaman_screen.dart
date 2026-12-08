@@ -44,7 +44,9 @@ class _FormTanamanScreenState extends State<FormTanamanScreen> {
   @override
   void initState() {
     super.initState();
-    _service = widget.service ?? KatalogService();
+    _service =
+        widget.service ??
+        KatalogService(apiClient: bacaSesiOpsional(context)?.api);
     final t = widget.tanaman;
     _namaController = TextEditingController(text: t?.nama ?? '');
     _namaIlmiahController = TextEditingController(text: t?.namaIlmiah ?? '');
