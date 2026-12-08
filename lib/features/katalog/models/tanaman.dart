@@ -119,8 +119,12 @@ class KemampuanKontaminan {
               (nested is String ? nested : null) ??
               'Kontaminan')
           .toString(),
-      efektivitas: _asNullableString(map['efektivitas'] ?? map['tingkat']),
-      catatan: _asNullableString(map['catatan'] ?? map['mekanisme']),
+      efektivitas: _asNullableString(
+        map['tingkat_efektivitas'] ?? map['efektivitas'] ?? map['tingkat'],
+      ),
+      catatan: _asNullableString(
+        map['catatan_khusus'] ?? map['catatan'] ?? map['mekanisme'],
+      ),
     );
   }
 
@@ -152,10 +156,16 @@ class ReferensiTanaman {
     }
     final map = json is Map ? Map<String, dynamic>.from(json) : <String, dynamic>{};
     return ReferensiTanaman(
-      judul: (map['judul'] ?? map['title'] ?? map['sumber'] ?? map['url'] ?? 'Referensi').toString(),
+      judul: (map['sumber_literatur'] ??
+              map['judul'] ??
+              map['title'] ??
+              map['sumber'] ??
+              map['url'] ??
+              'Referensi')
+          .toString(),
       penulis: _asNullableString(map['penulis'] ?? map['author']),
       tahun: _asInt(map['tahun'] ?? map['year']),
-      url: _asNullableString(map['url'] ?? map['tautan']),
+      url: _asNullableString(map['tautan'] ?? map['url']),
     );
   }
 
@@ -177,9 +187,12 @@ class Tanaman {
     required this.fungsi,
     this.deskripsi = '',
     this.kondisiTumbuh = '',
+    this.kontaminanDitangani = '',
     this.risiko = '',
+    this.sumberPenelitian = '',
     this.tersediaDiIndonesia = false,
     this.diarsipkan = false,
+    this.sudahDipakai = false,
     this.tujuan = const [],
     this.kemampuanKontaminan = const [],
     this.referensi = const [],
@@ -192,31 +205,46 @@ class Tanaman {
   final String fungsi;
   final String deskripsi;
   final String kondisiTumbuh;
+  final String kontaminanDitangani;
   final String risiko;
+  final String sumberPenelitian;
   final bool tersediaDiIndonesia;
   final bool diarsipkan;
+  final bool sudahDipakai;
   final List<TujuanTanaman> tujuan;
   final List<KemampuanKontaminan> kemampuanKontaminan;
   final List<ReferensiTanaman> referensi;
 
   factory Tanaman.fromJson(Map<String, dynamic> json) {
-    final rawTujuan = json['tujuan'] ?? json['tujuan_pengelolaan'];
+    final rawTujuan = json['tujuan_pengelolaan'] ?? json['tujuan'];
     final rawKontaminan = json['kemampuan_kontaminan'] ?? json['kontaminan'];
     final rawReferensi = json['referensi'] ?? json['sumber'];
+    final kontaminanRingkas = (json['kontaminan_ditangani'] ?? '').toString();
+    final isFitoremediasi = json['jenis'] != null
+        ? JenisTanaman.fromValue(json['jenis']?.toString()) ==
+            JenisTanaman.fitoremediasi
+        : _asBool(json['fitoremediasi']) || kontaminanRingkas.trim().isNotEmpty;
 
     return Tanaman(
       id: _asInt(json['id']) ?? 0,
       nama: (json['nama'] ?? json['nama_umum'] ?? '').toString(),
-      namaIlmiah: (json['nama_ilmiah'] ?? json['nama_latin'] ?? '').toString(),
-      jenis: JenisTanaman.fromValue(json['jenis']?.toString()),
+      namaIlmiah: (json['nama_latin'] ?? json['nama_ilmiah'] ?? '').toString(),
+      jenis: isFitoremediasi ? JenisTanaman.fitoremediasi : JenisTanaman.umum,
       fungsi: (json['fungsi'] ?? json['kegunaan'] ?? '').toString(),
       deskripsi: (json['deskripsi'] ?? '').toString(),
-      kondisiTumbuh: (json['kondisi_tumbuh'] ?? json['syarat_tumbuh'] ?? '').toString(),
-      risiko: (json['risiko'] ?? '').toString(),
+      kondisiTumbuh: (json['kondisi_pertumbuhan'] ??
+              json['kondisi_tumbuh'] ??
+              json['syarat_tumbuh'] ??
+              '')
+          .toString(),
+      kontaminanDitangani: kontaminanRingkas,
+      risiko: (json['risiko_penggunaan'] ?? json['risiko'] ?? '').toString(),
+      sumberPenelitian: (json['sumber_penelitian'] ?? '').toString(),
       tersediaDiIndonesia: _asBool(
         json['tersedia_di_indonesia'] ?? json['lokal'] ?? json['tersedia_indonesia'],
       ),
       diarsipkan: _asBool(json['diarsipkan'] ?? json['is_archived']),
+      sudahDipakai: _asBool(json['sudah_dipakai']),
       tujuan: rawTujuan is List
           ? rawTujuan.map(TujuanTanaman.fromJson).toList()
           : const [],
@@ -232,14 +260,15 @@ class Tanaman {
   /// Payload untuk `POST /api/v1/tanaman/` dan `PATCH /api/v1/tanaman/<id>/`.
   Map<String, dynamic> toPayload() => {
         'nama': nama,
-        'nama_ilmiah': namaIlmiah,
-        'jenis': jenis.value,
+        'nama_latin': namaIlmiah,
         'fungsi': fungsi,
         'deskripsi': deskripsi,
-        'kondisi_tumbuh': kondisiTumbuh,
-        'risiko': risiko,
+        'kondisi_pertumbuhan': kondisiTumbuh,
+        'kontaminan_ditangani': kontaminanDitangani,
+        'risiko_penggunaan': risiko,
+        'sumber_penelitian': sumberPenelitian,
         'tersedia_di_indonesia': tersediaDiIndonesia,
-        if (tujuan.isNotEmpty) 'tujuan': tujuan.map((t) => t.slug).toList(),
+        'tujuan_pengelolaan': tujuan.map((t) => t.slug).toList(),
       };
 }
 
