@@ -51,10 +51,27 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 dependency_overrides:
   # 2.6.0 adds an objective_c hook that fails when the Windows SDK path has spaces.
   path_provider_foundation: 2.5.1
+
+# Ikon aplikasi pakai logo Wiji, sama kayak favicon web. Kalau logonya ganti,
+# timpa assets/icon/wiji-icon.png terus jalanin `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon/wiji-icon.png
+  min_sdk_android: 21
+  # Android 8 ke atas motong ikon jadi lingkaran/kotak. Latarnya warna kertas
+  # Wiji, logonya dikasih jarak biar nggak kepotong.
+  adaptive_icon_background: "#F6F4EE"
+  adaptive_icon_foreground: assets/icon/wiji-icon.png
+  adaptive_icon_foreground_inset: 16
+  web:
+    generate: true
+    image_path: assets/icon/wiji-icon.png
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

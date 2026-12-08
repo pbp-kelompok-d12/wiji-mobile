@@ -140,7 +140,7 @@ Warna = penanggung jawab: hijau Osman, cokelat Rania, biru Nadya, merah Yosua, k
 | 19 | Modul D lengkap, termasuk kelola katalog admin | Yosua | dua-duanya | 14, 15 |
 | 20 | Modul E lengkap | Piedra | dua-duanya | 14, 15, sebagian 19 (tombol ke detail tanaman) |
 | 21 | Integrasi: coba alur pemilik dan petugas dari awal sampai akhir, cek data web ↔ HP, beresin bug | Semua | dua-duanya | 16 sampai 20 |
-| 22 | Logo aplikasi, build APK, GitHub Release, Bitrise | Osman | mobile | 21 |
+| 22 | Logo aplikasi, build APK lewat GitHub Actions, GitHub Release | Osman | mobile | 21 |
 | 23 | README final dan AI disclosure | Semua | mobile | 21 |
 | 24 | **Rilis akhir** | Osman | mobile | 22, 23 |
 
@@ -275,7 +275,7 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 - Project Flutter, tema warna Wiji (diambil dari `wiji.css`), `ApiClient`, widget umum.
 - Bar navigasi bawah per peran (pemilik: Beranda, Lahan, Pesanan, Hasil, Tanaman; petugas: Tugas, Hasil, Katalog, Akun; admin: Katalog, Akun). Tab Tanaman isinya segmen Rekomendasi, Rencana, dan Katalog.
 - Halaman masuk, daftar, beranda pemilik (pesanan yang lagi jalan plus jalan pintas), dan halaman Akun buat keluar.
-- Logo aplikasi, build APK, rilis di GitHub dan Bitrise.
+- Logo aplikasi, build APK lewat GitHub Actions, rilis di GitHub Release. Bitrise nggak dipakai: kata dosen (8 Des) nggak usah karena berbayar.
 
 **Endpoint:**
 
@@ -291,7 +291,7 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 - [ ] Semua anggota bisa jalanin aplikasi dari instruksi README.
 - [x] Navigasi ke tiap modul jalan, menu sesuai peran.
 - [ ] Login, daftar, dan logout jalan dari HP ke PWS.
-- [ ] APK ada di GitHub Release dan Bitrise, pakai logo Wiji.
+- [ ] APK ada di GitHub Release (dibikin GitHub Actions), pakai logo Wiji.
 
 ### Modul A: Manajemen Lahan
 
