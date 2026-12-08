@@ -31,9 +31,10 @@ class _FormTanamanScreenState extends State<FormTanamanScreen> {
   late final TextEditingController _fungsiController;
   late final TextEditingController _deskripsiController;
   late final TextEditingController _kondisiController;
+  late final TextEditingController _kontaminanController;
   late final TextEditingController _risikoController;
+  late final TextEditingController _sumberController;
 
-  late JenisTanaman _jenis;
   late bool _tersediaDiIndonesia;
   late Set<String> _selectedTujuanSlugs;
   List<TujuanTanaman> _opsiTujuan = const [];
@@ -53,8 +54,11 @@ class _FormTanamanScreenState extends State<FormTanamanScreen> {
     _fungsiController = TextEditingController(text: t?.fungsi ?? '');
     _deskripsiController = TextEditingController(text: t?.deskripsi ?? '');
     _kondisiController = TextEditingController(text: t?.kondisiTumbuh ?? '');
+    _kontaminanController = TextEditingController(
+      text: t?.kontaminanDitangani ?? '',
+    );
     _risikoController = TextEditingController(text: t?.risiko ?? '');
-    _jenis = t?.jenis ?? JenisTanaman.umum;
+    _sumberController = TextEditingController(text: t?.sumberPenelitian ?? '');
     _tersediaDiIndonesia = t?.tersediaDiIndonesia ?? true;
     _selectedTujuanSlugs = t?.tujuan.map((e) => e.slug).toSet() ?? <String>{};
     _opsiTujuan = widget.daftarTujuan;
@@ -83,7 +87,9 @@ class _FormTanamanScreenState extends State<FormTanamanScreen> {
     _fungsiController.dispose();
     _deskripsiController.dispose();
     _kondisiController.dispose();
+    _kontaminanController.dispose();
     _risikoController.dispose();
+    _sumberController.dispose();
     super.dispose();
   }
 
@@ -95,15 +101,15 @@ class _FormTanamanScreenState extends State<FormTanamanScreen> {
 
     final payload = <String, dynamic>{
       'nama': _namaController.text.trim(),
-      'nama_ilmiah': _namaIlmiahController.text.trim(),
-      'jenis': _jenis.value,
+      'nama_latin': _namaIlmiahController.text.trim(),
       'fungsi': _fungsiController.text.trim(),
       'deskripsi': _deskripsiController.text.trim(),
-      'kondisi_tumbuh': _kondisiController.text.trim(),
-      'risiko': _risikoController.text.trim(),
+      'kondisi_pertumbuhan': _kondisiController.text.trim(),
+      'kontaminan_ditangani': _kontaminanController.text.trim(),
+      'risiko_penggunaan': _risikoController.text.trim(),
+      'sumber_penelitian': _sumberController.text.trim(),
       'tersedia_di_indonesia': _tersediaDiIndonesia,
-      if (_selectedTujuanSlugs.isNotEmpty)
-        'tujuan': _selectedTujuanSlugs.toList(),
+      'tujuan_pengelolaan': _selectedTujuanSlugs.toList(),
     };
 
     try {
@@ -252,33 +258,10 @@ class _FormTanamanScreenState extends State<FormTanamanScreen> {
                 controller: _namaIlmiahController,
                 enabled: !_submitting,
                 decoration: const InputDecoration(
-                  labelText: 'Nama ilmiah *',
+                  labelText: 'Nama ilmiah',
                   hintText: 'Contoh: Chrysopogon zizanioides',
                 ),
                 textInputAction: TextInputAction.next,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Nama ilmiah wajib diisi.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: WijiSpacing.md),
-              DropdownButtonFormField<JenisTanaman>(
-                initialValue: _jenis,
-                decoration: const InputDecoration(labelText: 'Jenis tanaman *'),
-                items: [
-                  for (final jenis in JenisTanaman.values)
-                    DropdownMenuItem(
-                      value: jenis,
-                      child: Text(jenis.label),
-                    ),
-                ],
-                onChanged: _submitting
-                    ? null
-                    : (value) {
-                        if (value != null) setState(() => _jenis = value);
-                      },
               ),
               const SizedBox(height: WijiSpacing.md),
               TextFormField(
@@ -302,9 +285,15 @@ class _FormTanamanScreenState extends State<FormTanamanScreen> {
                 enabled: !_submitting,
                 maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Deskripsi',
+                  labelText: 'Deskripsi *',
                   hintText: 'Penjelasan singkat karakteristik tanaman',
                 ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Deskripsi tanaman wajib diisi.';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: WijiSpacing.md),
               TextFormField(
@@ -312,8 +301,25 @@ class _FormTanamanScreenState extends State<FormTanamanScreen> {
                 enabled: !_submitting,
                 maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Kondisi tumbuh',
+                  labelText: 'Kondisi tumbuh *',
                   hintText: 'pH tanah, kebutuhan cahaya, kelembapan, iklim',
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Kondisi tumbuh wajib diisi.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: WijiSpacing.md),
+              TextFormField(
+                controller: _kontaminanController,
+                enabled: !_submitting,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Kontaminan yang ditangani',
+                  hintText:
+                      'Kosongkan untuk tanaman umum; isi untuk fitoremediasi',
                 ),
               ),
               const SizedBox(height: WijiSpacing.md),
@@ -324,6 +330,16 @@ class _FormTanamanScreenState extends State<FormTanamanScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Risiko / catatan kehati-hatian',
                   hintText: 'Contoh: Potensi invasif atau beracun bagi ternak',
+                ),
+              ),
+              const SizedBox(height: WijiSpacing.md),
+              TextFormField(
+                controller: _sumberController,
+                enabled: !_submitting,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Sumber penelitian',
+                  hintText: 'Contoh: FAO EcoCrop / BBSDLP (2011)',
                 ),
               ),
               const SizedBox(height: WijiSpacing.sm),
