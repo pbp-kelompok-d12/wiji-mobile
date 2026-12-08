@@ -4,7 +4,7 @@
 
 **Kelompok:** D12 · **Kelas:** PBP-D · **Tema:** Sustainable Living · **Subtema:** Sustainable Soil and Land Management
 
-**Repo web (Django):** [pbp-kelompok-d12/wiji](https://github.com/pbp-kelompok-d12/wiji) · **Desain Figma:** [Tab UI Mobile](https://www.figma.com/design/B4eTABpgEN98udSKNps3DU/Wiji?node-id=440-20) · **APK:** _menyusul setelah Checkpoint 1_
+**Repo web (Django):** [pbp-kelompok-d12/wiji](https://github.com/pbp-kelompok-d12/wiji) · **Desain Figma:** [Tab UI Mobile](https://www.figma.com/design/B4eTABpgEN98udSKNps3DU/Wiji?node-id=440-20) · **APK:** [unduh wiji.apk](https://github.com/pbp-kelompok-d12/wiji-mobile/releases/latest/download/wiji.apk)
 
 ## Tentang Aplikasi
 
@@ -135,7 +135,7 @@ Rincian tiap endpoint (method, akses, dan yang wajib jalan pas Checkpoint 1) ada
 |---|---|
 | Aplikasi mobile | Flutter 3.47, Dart 3.13, `material_ui`, `http` |
 | Web service | Django 5.2, Django REST Framework |
-| Build APK | GitHub Release dan Bitrise |
+| Build APK | GitHub Actions, hasilnya di GitHub Release |
 
 ## Menjalankan Secara Lokal
 
@@ -174,6 +174,21 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000   # emulator Android
 
 Di emulator Android, `127.0.0.1` itu emulatornya sendiri, makanya pakai `10.0.2.2`. Kalau pakai Chrome, server Django-nya harus ngizinin CORS dulu biar request dari browser nggak ditolak.
 
+## Bikin dan Rilis APK
+
+APK dibikin GitHub Actions (`.github/workflows/apk.yml`). Bitrise nggak dipakai, sesuai arahan dosen (layanannya berbayar).
+
+- Tiap PR ke `main`: `flutter analyze`, `flutter test`, terus build APK. Kalau ada yang gagal, PR-nya ketahuan merah sebelum di-merge. APK hasil build-nya bisa diunduh di halaman run (bagian Artifacts).
+- Rilis: buka tab **Actions** → **APK** → **Run workflow**, isi versi baru (misal `v1.0.1`). APK-nya masuk ke [Releases](https://github.com/pbp-kelompok-d12/wiji-mobile/releases) dengan nama `wiji.apk`, dan tautan unduh di atas otomatis ngarah ke rilis terbaru.
+
+Build sendiri di laptop:
+
+```bash
+flutter build apk --release   # hasilnya di build/app/outputs/flutter-apk/app-release.apk
+```
+
+Ikon aplikasi pakai logo Wiji (`assets/icon/wiji-icon.png`, sama kayak favicon web). Kalau logonya ganti, timpa file itu terus jalanin `dart run flutter_launcher_icons`.
+
 ## Struktur Proyek
 
 ```
@@ -193,6 +208,7 @@ lib/
     ├── katalog/       # Modul D
     └── rekomendasi/   # Modul E
 assets/images/         # logo dan foto buat layar pembuka, masuk, dan daftar
+assets/icon/           # logo Wiji buat ikon aplikasi
 assets/fonts/          # font dari desain (Plus Jakarta Sans, Bricolage Grotesque, Fraunces) plus lisensi OFL
 test/                  # test ApiClient, login, beranda, navigasi, dan Modul B
 ```
@@ -214,5 +230,5 @@ docs/...  ─┘
 
 - Repo web (Django dan API DRF): https://github.com/pbp-kelompok-d12/wiji
 - Rencana kerja: [docs/WORK-PLAN.md](docs/WORK-PLAN.md)
-- - Figma: [Wiji — tab UI Mobile](https://www.figma.com/design/B4eTABpgEN98udSKNps3DU/Wiji?node-id=440-20)
-- APK: _menyusul_
+- Figma: [Wiji — tab UI Mobile](https://www.figma.com/design/B4eTABpgEN98udSKNps3DU/Wiji?node-id=440-20)
+- APK: [unduh wiji.apk](https://github.com/pbp-kelompok-d12/wiji-mobile/releases/latest/download/wiji.apk) · [semua rilis](https://github.com/pbp-kelompok-d12/wiji-mobile/releases)
