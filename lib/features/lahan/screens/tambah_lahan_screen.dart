@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:wiji_mobile/core/api/api_client.dart';
 import 'package:wiji_mobile/core/theme/wiji_colors.dart';
@@ -41,9 +43,12 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
   final Set<int> _tujuanTerpilih = {};
   bool _memuatTujuan = true;
   bool _menyimpan = false;
+  bool _memuatAlamat = false;
   String? _errorTujuan;
   String? _errorSimpan;
   String? _errorPenggunaan;
+  String? _errorAlamat;
+  int _permintaanLokasi = 0;
 
   bool get _modeEdit => widget.lahan != null;
 
@@ -111,9 +116,55 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     }
   }
 
+  Future<void> _pilihTitik(LatLng titik) async {
+    final latitude = double.parse(titik.latitude.toStringAsFixed(6));
+    final longitude = double.parse(titik.longitude.toStringAsFixed(6));
+    final permintaan = ++_permintaanLokasi;
+    setState(() {
+      _latitude = latitude;
+      _longitude = longitude;
+      _alamat = '';
+      _memuatAlamat = true;
+      _errorAlamat = null;
+      _errorSimpan = null;
+    });
+
+    try {
+      final alamat = await _service.alamatDariKoordinat(
+        latitude: latitude,
+        longitude: longitude,
+      );
+      if (!mounted || permintaan != _permintaanLokasi) return;
+      setState(() {
+        _alamat = alamat;
+        _memuatAlamat = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted || permintaan != _permintaanLokasi) return;
+      setState(() {
+        _memuatAlamat = false;
+        _errorAlamat = error.message;
+      });
+    } catch (_) {
+      if (!mounted || permintaan != _permintaanLokasi) return;
+      setState(() {
+        _memuatAlamat = false;
+        _errorAlamat = 'Alamat lokasi belum bisa dimuat. Pilih titik lagi.';
+      });
+    }
+  }
+
   Future<void> _simpan() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
+
+    if ((_latitude == null) != (_longitude == null) ||
+        (_latitude != null && _alamat.isEmpty)) {
+      setState(() {
+        _errorAlamat = 'Pilih titik peta sampai alamatnya berhasil dimuat sebelum menyimpan.';
+      });
+      return;
+    }
 
     if (_penggunaanTerpilih == null) {
       setState(() => _errorPenggunaan = 'Pilih penggunaan lahan.');
@@ -227,6 +278,11 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
                     _KartuLokasi(
                       alamat: _alamat,
                       koordinat: _labelKoordinat,
+                      latitude: _latitude,
+                      longitude: _longitude,
+                      memuatAlamat: _memuatAlamat,
+                      errorAlamat: _errorAlamat,
+                      onPilihTitik: _pilihTitik,
                     ),
                     const SizedBox(height: WijiSpacing.md),
                     _label('Penggunaan'),
@@ -307,7 +363,7 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
                 child: SizedBox(
                   height: 56,
                   child: FilledButton(
-                    onPressed: _menyimpan ? null : _simpan,
+                    onPressed: _menyimpan || _memuatAlamat ? null : _simpan,
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                         horizontal: WijiSpacing.sm,
@@ -358,7 +414,7 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     final latitude = _latitude;
     final longitude = _longitude;
     if (latitude == null || longitude == null) {
-      return 'Koordinat belum tersedia';
+      return 'Ketuk peta untuk memilih titik';
     }
     return '${_angkaPendek(latitude)} · ${_angkaPendek(longitude)}';
   }
@@ -440,13 +496,25 @@ class _KartuLokasi extends StatelessWidget {
   const _KartuLokasi({
     required this.alamat,
     required this.koordinat,
+    required this.latitude,
+    required this.longitude,
+    required this.memuatAlamat,
+    required this.errorAlamat,
+    required this.onPilihTitik,
   });
 
   final String alamat;
   final String koordinat;
+  final double? latitude;
+  final double? longitude;
+  final bool memuatAlamat;
+  final String? errorAlamat;
+  final ValueChanged<LatLng> onPilihTitik;
 
   @override
   Widget build(BuildContext context) {
+    final latitude = this.latitude;
+    final longitude = this.longitude;
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: WijiColors.white,
@@ -454,24 +522,65 @@ class _KartuLokasi extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Container(
-            height: 92,
-            decoration: const BoxDecoration(
-              color: WijiColors.paperDeep,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            child: SizedBox(
+              height: 220,
+              child: Stack(
                 children: [
-                  Icon(Icons.map_outlined, color: WijiColors.inkSoft, size: 25),
-                  SizedBox(height: WijiSpacing.xs),
-                  Text(
-                    'Peta belum tersedia',
-                    style: TextStyle(
-                      color: WijiColors.inkSoft,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                  FlutterMap(
+                    key: const Key('peta-lahan'),
+                    options: MapOptions(
+                      initialCenter: latitude != null && longitude != null
+                          ? LatLng(latitude, longitude)
+                          : const LatLng(-2.5, 118),
+                      initialZoom: latitude != null && longitude != null
+                          ? 13
+                          : 4.5,
+                      onTap: (_, titik) => onPilihTitik(titik),
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'id.wiji.wiji_mobile',
+                      ),
+                      if (latitude != null && longitude != null)
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: LatLng(latitude, longitude),
+                              width: 44,
+                              height: 52,
+                              alignment: Alignment.topCenter,
+                              child: const Icon(
+                                Icons.location_pin,
+                                color: WijiColors.brick,
+                                size: 44,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  Positioned(
+                    right: 4,
+                    bottom: 4,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: WijiColors.white.withValues(alpha: .92),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          '© OpenStreetMap contributors',
+                          style: TextStyle(color: WijiColors.ink, fontSize: 10),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -498,7 +607,7 @@ class _KartuLokasi extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        alamat.isEmpty ? 'Lokasi belum dipilih' : alamat,
+                        alamat.isEmpty ? 'Pilih titik pada peta' : alamat,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -520,6 +629,39 @@ class _KartuLokasi extends StatelessWidget {
               ],
             ),
           ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
+              WijiSpacing.md,
+              0,
+              WijiSpacing.md,
+              WijiSpacing.sm,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Ketuk peta untuk memilih atau memindahkan titik.',
+                style: TextStyle(color: WijiColors.inkSoft, fontSize: 12),
+              ),
+            ),
+          ),
+          if (memuatAlamat)
+            const LinearProgressIndicator(minHeight: 2)
+          else if (errorAlamat != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                WijiSpacing.md,
+                0,
+                WijiSpacing.md,
+                WijiSpacing.sm,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  errorAlamat!,
+                  style: const TextStyle(color: WijiColors.brick, fontSize: 12),
+                ),
+              ),
+            ),
         ],
       ),
     );

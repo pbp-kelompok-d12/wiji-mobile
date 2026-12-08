@@ -1,4 +1,5 @@
 import 'package:wiji_mobile/core/api/api_client.dart';
+import 'package:wiji_mobile/features/lahan/models/cuaca_iklim.dart';
 import 'package:wiji_mobile/features/lahan/models/lahan.dart';
 
 /// Semua request Modul A lewat sini. Halaman nggak boleh manggil `ApiClient`
@@ -72,6 +73,59 @@ class LahanService {
       for (final item in hasil)
         if (item['aktif'] != false) TujuanPengelolaan.fromJson(item),
     ];
+  }
+
+  Future<String> alamatDariKoordinat({
+    required double latitude,
+    required double longitude,
+  }) async {
+    final data = await _api.get(
+      'lokasi/reverse/',
+      query: _queryKoordinat(latitude, longitude),
+    );
+    if (data is! Map || data['display_name'] is! String) {
+      throw ApiException('Alamat dari lokasi yang dipilih tidak valid.');
+    }
+
+    final alamat = (data['display_name'] as String).trim();
+    if (alamat.isEmpty) {
+      throw ApiException('Alamat untuk titik yang dipilih tidak ditemukan.');
+    }
+    return alamat;
+  }
+
+  Future<CuacaIklimLahan> cuacaIklim({
+    required double latitude,
+    required double longitude,
+  }) async {
+    final data = await _api.get(
+      'lokasi/cuaca-iklim/',
+      query: _queryKoordinat(latitude, longitude),
+    );
+    if (data is! Map) {
+      throw ApiException('Data cuaca dan iklim tidak dapat dibaca.');
+    }
+
+    try {
+      return CuacaIklimLahan.fromJson(Map<String, dynamic>.from(data));
+    } on FormatException {
+      throw ApiException('Data cuaca dan iklim dari server tidak valid.');
+    }
+  }
+
+  Map<String, String> _queryKoordinat(double latitude, double longitude) {
+    if (!latitude.isFinite ||
+        !longitude.isFinite ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180) {
+      throw ApiException('Koordinat lokasi tidak valid.');
+    }
+    return {
+      'lat': latitude.toStringAsFixed(6),
+      'lon': longitude.toStringAsFixed(6),
+    };
   }
 
   List<Map<String, dynamic>> _daftarPeta(

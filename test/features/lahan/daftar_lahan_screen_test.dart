@@ -53,6 +53,21 @@ void main() {
     return data;
   }
 
+  Future<void> geserForm(WidgetTester tester, double jarak) async {
+    final scrollable = find
+        .descendant(
+          of: find.byType(TambahLahanScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final batas = tester.getRect(scrollable);
+    await tester.dragFrom(
+      Offset(batas.left + 16, batas.bottom - 20),
+      Offset(0, jarak),
+    );
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('menampilkan lahan aktif dari API', (tester) async {
     final server = await bukaLayar(tester);
 
@@ -136,6 +151,18 @@ void main() {
 
     expect(find.byType(DetailLahanScreen), findsOneWidget);
     expect(find.textContaining('PACET, CIANJUR'), findsOneWidget);
+    expect(find.text('Cuaca terkini · Open-Meteo'), findsOneWidget);
+    expect(find.text('Suhu: 28,5 °C'), findsOneWidget);
+    expect(find.text('Iklim historis · NASA POWER'), findsOneWidget);
+    expect(find.text('Curah hujan 30 hari: 120 mm'), findsOneWidget);
+    expect(find.text('Curah hujan 365 hari: 1400 mm'), findsOneWidget);
+    final requestCuaca = server.requests.lastWhere(
+      (request) => request.url.path == '/api/v1/lokasi/cuaca-iklim/',
+    );
+    expect(requestCuaca.url.queryParameters, {
+      'lat': '-6.780000',
+      'lon': '107.050000',
+    });
     await tester.tap(find.text('Peta'));
     await tester.pumpAndSettle();
     expect(find.text('Lokasi lahan'), findsOneWidget);
@@ -147,13 +174,15 @@ void main() {
     expect(find.text('Tanah subur'), findsOneWidget);
     expect(find.text('Pangan keluarga'), findsOneWidget);
     expect(find.text('Cuaca dan iklim'), findsOneWidget);
-    expect(find.text('Data iklim belum tersedia'), findsOneWidget);
     expect(find.text('TENTANG LAHAN'), findsOneWidget);
     expect(find.text('Arsipkan'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
     expect(find.text('Edit'), findsOneWidget);
     expect(
-      server.requests.last.url.path,
+      server.requests
+          .lastWhere((request) => request.url.path.startsWith('/api/v1/lahan/'))
+          .url
+          .path,
       '/api/v1/lahan/b3f1c2d4-0000-4000-8000-000000000001/',
     );
   });
@@ -221,10 +250,11 @@ void main() {
     expect(find.text('Nama lahan'), findsOneWidget);
     expect(find.text('Lokasi'), findsOneWidget);
     expect(find.text('Penggunaan'), findsOneWidget);
+    await geserForm(tester, -450);
     expect(find.text('Luas'), findsOneWidget);
   });
 
-  testWidgets('tambah lahan menandai peta belum tersedia dan menyimpan', (
+  testWidgets('memilih titik di peta mengisi alamat dan menyimpan koordinat', (
     tester,
   ) async {
     final server = await bukaLayar(tester);
@@ -232,9 +262,16 @@ void main() {
     await tester.tap(find.byTooltip('Tambah lahan'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Sawah Cibodas');
-    expect(find.text('Peta belum tersedia'), findsOneWidget);
+    final map = find.byKey(const Key('peta-lahan'));
+    await tester.ensureVisible(map);
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+    await tester.tap(map);
+    await tester.pumpAndSettle();
+    expect(find.text('Pacet, Cianjur, Jawa Barat'), findsOneWidget);
 
+    await geserForm(tester, -450);
     await tester.tap(find.text('Kebun'));
+    await geserForm(tester, -350);
     await tester.enterText(find.byType(TextFormField).last, '1.200');
     await tester.tap(find.text('Simpan lahan'));
     await tester.pumpAndSettle();
@@ -248,9 +285,18 @@ void main() {
     );
     final body = jsonDecode(request.body) as Map<String, dynamic>;
     expect(body['nama'], 'Sawah Cibodas');
-    expect(body['alamat'], isNull);
-    expect(body['latitude'], isNull);
-    expect(body['longitude'], isNull);
+    final requestAlamat = server.requests.lastWhere(
+      (item) => item.url.path == '/api/v1/lokasi/reverse/',
+    );
+    expect(body['alamat'], 'Pacet, Cianjur, Jawa Barat');
+    expect(
+      body['latitude'],
+      double.parse(requestAlamat.url.queryParameters['lat']!),
+    );
+    expect(
+      body['longitude'],
+      double.parse(requestAlamat.url.queryParameters['lon']!),
+    );
     expect(body['luas_m2'], 1200);
     expect(body['penggunaan'], 'kebun');
   });
@@ -273,6 +319,7 @@ void main() {
             .text,
         'Kebun Lereng Cibodas',
       );
+      await geserForm(tester, -450);
       expect(
         tester
             .widget<TextFormField>(find.byType(TextFormField).last)
@@ -287,6 +334,7 @@ void main() {
         isTrue,
       );
 
+      await geserForm(tester, 800);
       await tester.enterText(
         find.byType(TextFormField).first,
         'Kebun Cibodas Baru',

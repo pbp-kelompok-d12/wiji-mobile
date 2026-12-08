@@ -303,7 +303,7 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 
 - **Daftar lahan:** tab aktif dan arsip, kotak cari nama, tombol tambah.
 - **Detail lahan:** nama, alamat, koordinat, luas, penggunaan, kondisi, tujuan. Tombol ke modul lain: pesan pemeriksaan (B), lihat hasil (C), rekomendasi (E).
-- **Form lahan:** tambah dan ubah. Cari alamat lewat server (Nominatim), pilih penggunaan, pilih tujuan pengelolaan.
+- **Form lahan:** tambah dan ubah. Pilih titik di peta OpenStreetMap; alamat titik dimuat lewat server (Nominatim), lalu pilih penggunaan dan tujuan pengelolaan.
 - Konfirmasi arsip, pulihkan, dan hapus (hapus cuma kalau lahannya belum punya riwayat).
 
 **Endpoint:**
@@ -319,6 +319,8 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 | POST | `/api/v1/lahan/<uuid>/pulihkan/` | Pemilik | Pulihin dari arsip | |
 | GET | `/api/v1/tujuan-pengelolaan/` | Login | Pilihan tujuan buat form (dipakai E juga) | ✅ |
 | GET | `/api/v1/lokasi/cari/?q=` | Login | Cari alamat, balikin daftar nama tempat dan koordinat | |
+| GET | `/api/v1/lokasi/reverse/?lat=&lon=` | Login | Ubah titik peta jadi alamat | |
+| GET | `/api/v1/lokasi/cuaca-iklim/?lat=&lon=` | Login | Cuaca terkini dan curah hujan historis untuk titik peta | |
 
 **Selesai kalau:**
 
@@ -327,7 +329,9 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 - [ ] Pemilik lain nggak bisa liat lahanmu (404).
 - [ ] Aturan arsip dan hapus sama kayak di web.
 
-**Ide fitur tambahan (opsional):** ambil koordinat dari GPS HP, cuaca dan iklim lahan dari endpoint yang udah ada di web.
+**Integrasi aplikasi mobile:** pemilik memilih titik di peta OpenStreetMap; aplikasi meminta alamat melalui reverse geocoding dan menampilkan cuaca Open-Meteo serta iklim historis NASA POWER dari endpoint DRF. Tile peta menggunakan cache bawaan `flutter_map`, mengikuti header cache server dan memakai fallback tujuh hari; atribusi OpenStreetMap ditampilkan pada peta.
+
+**Ide fitur tambahan (opsional):** ambil koordinat lahan secara otomatis dari GPS HP.
 
 ### Modul B: Pemesanan Pemeriksaan
 

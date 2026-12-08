@@ -56,6 +56,50 @@ class ServerPalsuLahan {
       ]);
     }
 
+    if (req.method == 'GET' && req.url.path == '/api/v1/lokasi/reverse/') {
+      return _json({
+        'display_name': 'Pacet, Cianjur, Jawa Barat',
+        'lat': req.url.queryParameters['lat'],
+        'lon': req.url.queryParameters['lon'],
+      });
+    }
+
+    if (req.method == 'GET' && req.url.path == '/api/v1/lokasi/cuaca-iklim/') {
+      return _json({
+        'lat': -6.78,
+        'lon': 107.05,
+        'data_lingkungan': {
+          'status': 'available',
+          'source': 'Open-Meteo',
+          'message': 'Data cuaca berhasil diambil.',
+          'timezone': 'Asia/Jakarta',
+          'weather_description': 'Berawan',
+          'current': {
+            'time': '2026-12-08T10:00',
+            'temperature_2m': 28.5,
+            'relative_humidity_2m': 75,
+            'precipitation': 0,
+            'wind_speed_10m': 6.2,
+          },
+          'units': {
+            'temperature_2m': '°C',
+            'relative_humidity_2m': '%',
+            'precipitation': 'mm',
+            'wind_speed_10m': 'km/h',
+          },
+        },
+        'iklim_historis': {
+          'status': 'available',
+          'source': 'NASA POWER',
+          'message': 'Data iklim berhasil diambil.',
+          'rainfall_30d': 120,
+          'rainfall_annual': 1400,
+          'units': {'rainfall_30d': 'mm', 'rainfall_annual': 'mm'},
+          'latest_data_date': '2026-12-01',
+        },
+      });
+    }
+
     if (req.method == 'POST' && req.url.path == '/api/v1/lahan/') {
       final data = Map<String, dynamic>.from(jsonDecode(req.body) as Map);
       final penggunaan = data['penggunaan'] as String?;

@@ -6,6 +6,7 @@ import 'package:wiji_mobile/core/theme/wiji_theme.dart';
 import 'package:wiji_mobile/core/widgets/state_views.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/hasil/screens/daftar_hasil_screen.dart';
+import 'package:wiji_mobile/features/lahan/models/cuaca_iklim.dart';
 import 'package:wiji_mobile/features/lahan/models/lahan.dart';
 import 'package:wiji_mobile/features/lahan/screens/tambah_lahan_screen.dart';
 import 'package:wiji_mobile/features/lahan/services/lahan_service.dart';
@@ -31,7 +32,10 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
   late final LahanService _service;
 
   Lahan? _lahan;
+  CuacaIklimLahan? _cuacaIklim;
   String? _error;
+  String? _errorCuacaIklim;
+  bool _memuatCuacaIklim = false;
 
   @override
   void initState() {
@@ -43,19 +47,57 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
   Future<void> _muat() async {
     setState(() {
       _lahan = null;
+      _cuacaIklim = null;
       _error = null;
+      _errorCuacaIklim = null;
+      _memuatCuacaIklim = false;
     });
 
     try {
       final data = await _service.detail(widget.lahanId);
       if (!mounted) return;
       setState(() => _lahan = data);
+      await _muatCuacaIklim(data);
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _error = error.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _error = 'Detail lahan belum bisa dimuat. Coba lagi.');
+    }
+  }
+
+  Future<void> _muatCuacaIklim(Lahan lahan) async {
+    final latitude = lahan.latitude;
+    final longitude = lahan.longitude;
+    if (latitude == null || longitude == null) return;
+
+    setState(() {
+      _memuatCuacaIklim = true;
+      _errorCuacaIklim = null;
+    });
+    try {
+      final data = await _service.cuacaIklim(
+        latitude: latitude,
+        longitude: longitude,
+      );
+      if (!mounted) return;
+      setState(() {
+        _cuacaIklim = data;
+        _memuatCuacaIklim = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _memuatCuacaIklim = false;
+        _errorCuacaIklim = error.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _memuatCuacaIklim = false;
+        _errorCuacaIklim = 'Data cuaca dan iklim belum bisa dimuat.';
+      });
     }
   }
 
@@ -200,7 +242,14 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
                     onRekomendasi: _bukaRekomendasi,
                   ),
                   const SizedBox(height: WijiSpacing.lg),
-                  const _CuacaLahan(),
+                  _CuacaLahan(
+                    data: _cuacaIklim,
+                    memuat: _memuatCuacaIklim,
+                    error: _errorCuacaIklim,
+                    punyaKoordinat:
+                        lahan.latitude != null && lahan.longitude != null,
+                    onCobaLagi: () => _muatCuacaIklim(lahan),
+                  ),
                   const Divider(height: WijiSpacing.lg),
                   _TentangLahan(lahan: lahan),
                 ],
@@ -526,38 +575,217 @@ class _AksiModulItem extends StatelessWidget {
 }
 
 class _CuacaLahan extends StatelessWidget {
-  const _CuacaLahan();
+  const _CuacaLahan({
+    required this.data,
+    required this.memuat,
+    required this.error,
+    required this.punyaKoordinat,
+    required this.onCobaLagi,
+  });
+
+  final CuacaIklimLahan? data;
+  final bool memuat;
+  final String? error;
+  final bool punyaKoordinat;
+  final VoidCallback onCobaLagi;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(
-            color: WijiColors.white,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.wb_sunny_outlined, color: WijiColors.ink),
+        Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: WijiColors.white,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.wb_sunny_outlined, color: WijiColors.ink),
+            ),
+            const SizedBox(width: WijiSpacing.md),
+            Text('Cuaca dan iklim', style: WijiFont.display(15)),
+          ],
         ),
-        const SizedBox(width: WijiSpacing.md),
-        Expanded(
-          child: Column(
+        const SizedBox(height: WijiSpacing.sm),
+        if (memuat)
+          const LinearProgressIndicator()
+        else if (error != null)
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Cuaca dan iklim', style: WijiFont.display(15)),
-              const SizedBox(height: 2),
-              const Text(
-                'Data iklim belum tersedia',
-                style: TextStyle(color: WijiColors.inkSoft, fontSize: 13),
+              Text(
+                error!,
+                style: const TextStyle(
+                  color: WijiColors.inkSoft,
+                  fontSize: 13,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: onCobaLagi,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Coba lagi'),
               ),
             ],
-          ),
-        ),
+          )
+        else if (!punyaKoordinat)
+          const Text(
+            'Pilih titik lokasi lahan untuk melihat data cuaca dan iklim.',
+            style: TextStyle(color: WijiColors.inkSoft, fontSize: 13),
+          )
+        else if (data != null) ...[
+          _DataCuaca(data: data!.cuaca),
+          const Divider(height: WijiSpacing.lg),
+          _DataIklim(data: data!.iklim),
+        ],
       ],
     );
   }
+}
+
+class _DataCuaca extends StatelessWidget {
+  const _DataCuaca({required this.data});
+
+  final CuacaTerkini data;
+
+  @override
+  Widget build(BuildContext context) {
+    final tersedia = data.status == 'available';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Cuaca terkini · ${data.source}',
+          style: const TextStyle(
+            color: WijiColors.inkSoft,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: WijiSpacing.xs),
+        if (!tersedia)
+          Text(
+            data.message,
+            style: const TextStyle(color: WijiColors.inkSoft, fontSize: 13),
+          )
+        else ...[
+          Text(
+            data.description ?? 'Kondisi cuaca saat ini',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: WijiSpacing.xs),
+          Wrap(
+            spacing: WijiSpacing.md,
+            runSpacing: WijiSpacing.xs,
+            children: [
+              _NilaiCuaca(
+                label: 'Suhu',
+                value: _formatNilai(data.temperature, data.temperatureUnit),
+              ),
+              _NilaiCuaca(
+                label: 'Kelembapan',
+                value: _formatNilai(data.humidity, data.humidityUnit),
+              ),
+              _NilaiCuaca(
+                label: 'Hujan',
+                value: _formatNilai(
+                  data.precipitation,
+                  data.precipitationUnit,
+                ),
+              ),
+              _NilaiCuaca(
+                label: 'Angin',
+                value: _formatNilai(data.windSpeed, data.windSpeedUnit),
+              ),
+            ],
+          ),
+          if (data.time != null) ...[
+            const SizedBox(height: WijiSpacing.xs),
+            Text(
+              'Pembaruan ${data.time}${data.timezone == null ? '' : ' · ${data.timezone}'}',
+              style: const TextStyle(
+                color: WijiColors.inkSoft,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _DataIklim extends StatelessWidget {
+  const _DataIklim({required this.data});
+
+  final IklimHistoris data;
+
+  @override
+  Widget build(BuildContext context) {
+    final tersedia = data.status == 'available';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Iklim historis · ${data.source}',
+          style: const TextStyle(
+            color: WijiColors.inkSoft,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: WijiSpacing.xs),
+        if (!tersedia)
+          Text(
+            data.message,
+            style: const TextStyle(color: WijiColors.inkSoft, fontSize: 13),
+          )
+        else ...[
+          _NilaiCuaca(
+            label: 'Curah hujan 30 hari',
+            value: _formatNilai(data.rainfall30d, data.rainfall30dUnit),
+          ),
+          const SizedBox(height: WijiSpacing.xs),
+          _NilaiCuaca(
+            label: 'Curah hujan 365 hari',
+            value: _formatNilai(data.rainfallAnnual, data.rainfallAnnualUnit),
+          ),
+          if (data.latestDataDate != null) ...[
+            const SizedBox(height: WijiSpacing.xs),
+            Text(
+              'Data terbaru ${data.latestDataDate}',
+              style: const TextStyle(
+                color: WijiColors.inkSoft,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _NilaiCuaca extends StatelessWidget {
+  const _NilaiCuaca({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text('$label: $value', style: const TextStyle(fontSize: 13));
+  }
+}
+
+String _formatNilai(double? nilai, String? satuan) {
+  if (nilai == null) return 'Belum tersedia';
+  final angka = nilai == nilai.roundToDouble()
+      ? nilai.toStringAsFixed(0)
+      : nilai.toStringAsFixed(1);
+  return '${angka.replaceAll('.', ',')} ${satuan ?? ''}'.trim();
 }
 
 class _TentangLahan extends StatelessWidget {
