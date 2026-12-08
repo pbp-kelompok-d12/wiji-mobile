@@ -1,0 +1,96 @@
+# Bikin APK Wiji di GitHub Actions. Bitrise nggak dipakai (kata dosen nggak usah, karena berbayar).
+# - Tiap PR ke main: analyze, test, build APK. APK-nya bisa diunduh di halaman run (bagian Artifacts).
+# - Rilis: tab Actions > APK > Run workflow, isi versi (misal v1.0.0). Bisa juga push tag v*.
+#   APK-nya diunggah ke GitHub Release dengan nama wiji.apk.
+name: APK
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      versi:
+        description: 'Versi rilis, contoh v1.0.0'
+        required: true
+        default: 'v1.0.0'
+
+# Butuh izin tulis buat bikin tag sama Release
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      # Pas rilis manual ambil dari isian, pas push tag ambil dari nama tag. Di PR nggak kepakai.
+      VERSI: ${{ inputs.versi || github.ref_name }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Versinya disamain sama yang dipakai di laptop, biar hasilnya nggak beda
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.6
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Cek format versi
+        if: github.event_name != 'pull_request'
+        run: |
+          if [[ ! "$VERSI" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Versi harus kayak v1.0.0, bukan '$VERSI'"
+            exit 1
+          fi
+
+      # Nomor build ikut nomor run, jadi tiap APK baru angkanya selalu naik
+      - name: Build APK
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            flutter build apk --release --build-number=${{ github.run_number }}
+          else
+            flutter build apk --release --build-name="${VERSI#v}" --build-number=${{ github.run_number }}
+          fi
+          cp build/app/outputs/flutter-apk/app-release.apk wiji.apk
+
+      - name: Simpan APK di run (PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: wiji-apk
+          path: wiji.apk
+          retention-days: 7
+
+      - name: Unggah ke GitHub Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.VERSI }}
+          name: Wiji ${{ env.VERSI }}
+          target_commitish: ${{ github.sha }}
+          files: wiji.apk
+          fail_on_unmatched_files: true
+          make_latest: true
+          body: |
+            APK aplikasi mobile Wiji. Datanya nyambung ke web Wiji di PWS (https://muhammad-osman-wiji.pws.cs.ui.ac.id/).
+
+            Cara pasang: unduh `wiji.apk` di bawah, buka di HP Android, terus izinkan instal dari sumber ini.
+            Kalau udah pernah pasang versi lama, hapus dulu aplikasinya baru pasang yang ini.
