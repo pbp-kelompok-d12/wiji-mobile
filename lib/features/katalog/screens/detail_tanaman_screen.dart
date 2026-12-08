@@ -40,7 +40,9 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
   @override
   void initState() {
     super.initState();
-    _service = widget.service ?? KatalogService();
+    _service =
+        widget.service ??
+        KatalogService(apiClient: bacaSesiOpsional(context)?.api);
     _muatDetail();
   }
 
@@ -171,6 +173,10 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin =
+        widget.isAdmin ||
+        (bacaSesiOpsional(context, listen: true)?.akun?.isAdmin ?? false);
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -196,7 +202,7 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
                 );
               },
             ),
-            if (widget.isAdmin && _tanaman != null)
+            if (isAdmin && _tanaman != null)
               IconButton(
                 tooltip: 'Ubah tanaman',
                 onPressed: _mutating ? null : _bukaFormUbah,
@@ -204,12 +210,12 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
               ),
           ],
         ),
-        body: _buildBody(context),
+        body: _buildBody(context, isAdmin: isAdmin),
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  Widget _buildBody(BuildContext context, {required bool isAdmin}) {
     if (_loading) {
       return const LoadingView(message: 'Lagi ngambil detail tanaman...');
     }
@@ -350,7 +356,7 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
           ),
           const SizedBox(height: WijiSpacing.md),
           _ReferensiSection(items: tanaman.referensi),
-          if (widget.isAdmin) ...[
+          if (isAdmin) ...[
             const SizedBox(height: WijiSpacing.lg),
             Text(
               'Kelola Tanaman (Admin)',
