@@ -1,6 +1,18 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:wiji_mobile/core/api/api_client.dart';
+import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/katalog/models/tanaman.dart';
+
+/// Membaca [Sesi] dari Provider jika tersedia di widget tree (opsional agar test
+/// widget terisolasi tetap bisa berjalan tanpa membungkus Provider).
+Sesi? bacaSesiOpsional(BuildContext context, {bool listen = false}) {
+  try {
+    return listen ? context.watch<Sesi>() : context.read<Sesi>();
+  } on ProviderNotFoundException {
+    return null;
+  }
+}
 
 /// Penyimpan daftar ID tanaman favorit di HP selama sesi aplikasi berjalan.
 class FavoritTanamanStore extends ValueNotifier<Set<int>> {
