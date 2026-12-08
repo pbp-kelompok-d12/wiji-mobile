@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wiji_mobile/core/api/api_client.dart';
 import 'package:wiji_mobile/core/theme/wiji_theme.dart';
+import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/katalog/models/tanaman.dart';
 import 'package:wiji_mobile/features/katalog/screens/detail_tanaman_screen.dart';
 import 'package:wiji_mobile/features/katalog/screens/katalog_screen.dart';
@@ -249,6 +252,43 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(KatalogScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'KatalogScreen otomatis aktifkan mode admin dari Sesi di Provider',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({'wiji_token': 'admin-token'});
+        final api = _clientWith((request) async {
+          if (request.url.path == '/api/v1/auth/me/') {
+            return _json({
+              'id': 1,
+              'username': 'admin',
+              'nama': 'Admin Wiji',
+              'email': 'admin@wiji.id',
+              'peran': 'admin',
+              'peran_label': 'Admin',
+              'inisial': 'AW',
+            }, 200);
+          }
+          if (request.url.path == '/api/v1/tujuan-pengelolaan/') {
+            return _json([], 200);
+          }
+          return _json([_sampleTanamanJson()], 200);
+        });
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<Sesi>(
+            create: (_) =>
+                Sesi(api: api, jedaPembuka: Duration.zero)..pulihkan(),
+            child: _wrapApp(const KatalogScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Akar Wangi'), findsOneWidget);
+        expect(find.text('Arsip'), findsOneWidget);
+        expect(find.text('Tambah'), findsOneWidget);
       },
     );
   });
