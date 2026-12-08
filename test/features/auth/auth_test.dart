@@ -10,6 +10,7 @@ import 'package:wiji_mobile/features/auth/screens/pembuka_screen.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/home/tab_utama.dart';
 import 'package:wiji_mobile/features/home/screens/home_screen.dart';
+import 'package:wiji_mobile/features/katalog/screens/katalog_screen.dart';
 import 'package:wiji_mobile/main.dart';
 
 import '../../helpers/server_palsu.dart';
@@ -138,6 +139,19 @@ void main() {
       expect(find.text('Nama pengguna wajib diisi.'), findsOneWidget);
       expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
       expect(server.requests, isEmpty);
+    });
+
+    testWidgets('pengunjung bisa buka katalog tanpa masuk', (tester) async {
+      final server = ServerPalsu();
+      await pumpApp(tester, server.sesi());
+
+      await tekan(tester, find.text('Lihat katalog tanpa masuk'));
+
+      expect(find.byType(KatalogScreen), findsOneWidget);
+      expect(find.text('Katalog tanaman.', findRichText: true), findsOneWidget);
+
+      await tekan(tester, find.byTooltip('Kembali'));
+      expect(find.byType(MasukScreen), findsOneWidget);
     });
   });
 
