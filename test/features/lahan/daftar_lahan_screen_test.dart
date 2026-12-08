@@ -77,7 +77,9 @@ void main() {
     expect(find.text('Aktif'), findsOneWidget);
     expect(find.text('Draf'), findsOneWidget);
     expect(find.text('Lahan Arsip'), findsNothing);
-    expect(server.terakhir('lahan/')!.url.queryParameters, isEmpty);
+    expect(server.terakhir('lahan/')!.url.queryParameters, {
+      'status': 'active',
+    });
   });
 
   testWidgets('tab arsip memuat lahan yang diarsipkan', (tester) async {
@@ -89,7 +91,10 @@ void main() {
     expect(find.text('Arsip · 1'), findsOneWidget);
     expect(find.text('Lahan Arsip'), findsOneWidget);
     expect(find.text('Diarsipkan'), findsOneWidget);
-    expect(server.terakhir('lahan/')!.url.queryParameters['arsip'], '1');
+    expect(
+      server.terakhir('lahan/')!.url.queryParameters['status'],
+      'archived',
+    );
   });
 
   testWidgets('pencarian mengirim q ke server', (tester) async {
@@ -166,6 +171,8 @@ void main() {
     await tester.tap(find.text('Peta'));
     await tester.pumpAndSettle();
     expect(find.text('Lokasi lahan'), findsOneWidget);
+    expect(find.byKey(const Key('peta-detail-lahan')), findsOneWidget);
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
     expect(find.text('Pacet, Cianjur'), findsOneWidget);
     expect(find.text('-6,780000, 107,050000'), findsOneWidget);
     await tester.tap(find.text('Tutup'));
@@ -214,7 +221,7 @@ void main() {
       '/api/v1/lahan/b3f1c2d4-0000-4000-8000-000000000001/arsip/',
     );
 
-    await tester.tap(find.text('Arsip'));
+    await tester.tap(find.text('Arsip · 2'));
     await tester.pumpAndSettle();
     expect(find.text('Kebun Lereng Cibodas'), findsOneWidget);
     expect(find.text('Arsip · 2'), findsOneWidget);
@@ -237,6 +244,72 @@ void main() {
     expect(find.text('Server lagi gangguan.'), findsOneWidget);
     expect(find.text('Arsipkan Kebun Lereng Cibodas?'), findsOneWidget);
     expect(find.byType(DetailLahanScreen), findsOneWidget);
+  });
+
+  testWidgets('lahan draf bisa dihapus setelah konfirmasi', (tester) async {
+    final server = ServerPalsuLahan(
+      lahan: [
+        lahanContoh(
+          id: 'lahan-draf-hapus',
+          nama: 'Lahan Draf Hapus',
+          status: 'draft',
+          dapatDihapus: true,
+        ),
+      ],
+    );
+    await bukaLayar(tester, server: server);
+
+    await tester.tap(find.text('Lahan Draf Hapus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus lahan?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DetailLahanScreen), findsNothing);
+    expect(find.text('Belum ada lahan'), findsOneWidget);
+    expect(
+      server.requests.lastWhere((request) => request.method == 'DELETE').url.path,
+      '/api/v1/lahan/lahan-draf-hapus/',
+    );
+  });
+
+  testWidgets('lahan arsip bisa dipulihkan ke daftar aktif', (tester) async {
+    final server = ServerPalsuLahan(
+      lahan: [
+        lahanContoh(
+          id: 'lahan-pulihkan',
+          nama: 'Lahan Dipulihkan',
+          diarsipkan: true,
+          status: 'archived',
+        ),
+      ],
+    );
+    await bukaLayar(tester, server: server);
+    await tester.tap(find.text('Arsip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lahan Dipulihkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pulihkan'), findsOneWidget);
+    await tester.tap(find.text('Pulihkan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pulihkan lahan?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Pulihkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DetailLahanScreen), findsNothing);
+    expect(
+      server.requests.lastWhere(
+        (request) => request.url.path.endsWith('/pulihkan/'),
+      ).method,
+      'POST',
+    );
+    await tester.tap(find.textContaining('Aktif'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lahan Dipulihkan'), findsOneWidget);
   });
 
   testWidgets('tombol plus membuka halaman tambah', (tester) async {

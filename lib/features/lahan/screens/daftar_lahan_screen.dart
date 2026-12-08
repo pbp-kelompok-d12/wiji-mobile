@@ -173,19 +173,22 @@ class _DaftarLahanScreenState extends State<DaftarLahanScreen> {
   }
 
   Future<void> _bukaDetail(Lahan lahan) async {
-    await Navigator.of(context).push<void>(
+    final berubah = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DetailLahanScreen(lahanId: lahan.id, service: _service),
       ),
     );
-    if (mounted) _muat(_bagian);
+    if (!mounted) return;
+    if (berubah == true) {
+      await Future.wait([_muat(_BagianLahan.aktif), _muat(_BagianLahan.arsip)]);
+    } else {
+      await _muat(_bagian);
+    }
   }
 
   Future<void> _bukaTambah() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => TambahLahanScreen(service: _service),
-      ),
+      MaterialPageRoute(builder: (_) => TambahLahanScreen(service: _service)),
     );
     if (mounted) _muat(_bagian);
   }
@@ -383,4 +386,3 @@ class _BarisLahan extends StatelessWidget {
     );
   }
 }
-

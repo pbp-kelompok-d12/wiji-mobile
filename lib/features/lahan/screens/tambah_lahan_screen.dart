@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:wiji_mobile/core/api/api_client.dart';
@@ -9,6 +8,7 @@ import 'package:wiji_mobile/core/widgets/bar_atas.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/lahan/models/lahan.dart';
 import 'package:wiji_mobile/features/lahan/services/lahan_service.dart';
+import 'package:wiji_mobile/features/lahan/widgets/peta_lahan.dart';
 
 class TambahLahanScreen extends StatefulWidget {
   const TambahLahanScreen({super.key, this.lahan, this.service});
@@ -524,67 +524,12 @@ class _KartuLokasi extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            child: SizedBox(
+            child: PetaLahan(
+              mapKey: const Key('peta-lahan'),
               height: 220,
-              child: Stack(
-                children: [
-                  FlutterMap(
-                    key: const Key('peta-lahan'),
-                    options: MapOptions(
-                      initialCenter: latitude != null && longitude != null
-                          ? LatLng(latitude, longitude)
-                          : const LatLng(-2.5, 118),
-                      initialZoom: latitude != null && longitude != null
-                          ? 13
-                          : 4.5,
-                      onTap: (_, titik) => onPilihTitik(titik),
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'id.wiji.wiji_mobile',
-                      ),
-                      if (latitude != null && longitude != null)
-                        MarkerLayer(
-                          markers: [
-                            Marker(
-                              point: LatLng(latitude, longitude),
-                              width: 44,
-                              height: 52,
-                              alignment: Alignment.topCenter,
-                              child: const Icon(
-                                Icons.location_pin,
-                                color: WijiColors.brick,
-                                size: 44,
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                  Positioned(
-                    right: 4,
-                    bottom: 4,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: WijiColors.white.withValues(alpha: .92),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 3,
-                        ),
-                        child: Text(
-                          '© OpenStreetMap contributors',
-                          style: TextStyle(color: WijiColors.ink, fontSize: 10),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              latitude: latitude,
+              longitude: longitude,
+              onTap: onPilihTitik,
             ),
           ),
           Padding(

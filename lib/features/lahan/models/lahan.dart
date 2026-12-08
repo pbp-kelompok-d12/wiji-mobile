@@ -63,6 +63,7 @@ class Lahan {
     this.foto,
     this.punyaKoordinat = false,
     this.diarsipkan = false,
+    this.dapatDihapus = false,
     this.dibuatPada,
     this.diperbaruiPada,
   });
@@ -80,6 +81,7 @@ class Lahan {
   final List<TujuanPengelolaan> tujuan;
   final bool punyaKoordinat;
   final bool diarsipkan;
+  final bool dapatDihapus;
   final StatusLahan status;
   final DateTime? dibuatPada;
   final DateTime? diperbaruiPada;
@@ -107,6 +109,7 @@ class Lahan {
           json['punya_koordinat'] == true ||
           (latitude != null && longitude != null),
       diarsipkan: diarsipkan,
+      dapatDihapus: json['dapat_dihapus'] == true,
       status: StatusLahan.dariApi(_teks(json['status']), diarsipkan: diarsipkan),
       dibuatPada: _tanggal(json['dibuat_pada']),
       diperbaruiPada: _tanggal(json['diperbarui_pada']),
@@ -151,8 +154,11 @@ class Lahan {
   String get labelKondisi => kondisi.isEmpty ? 'Belum diisi' : kondisi;
 
   String get labelTujuan {
-    if (tujuan.isEmpty) return 'Belum dipilih';
-    return tujuan.map((item) => item.nama).join(', ');
+    final namaTujuan = tujuan
+        .map((item) => item.nama)
+        .where((nama) => nama.isNotEmpty)
+        .toList();
+    return namaTujuan.isEmpty ? 'Belum dipilih' : namaTujuan.join(', ');
   }
 }
 
@@ -163,6 +169,8 @@ List<TujuanPengelolaan> _bacaTujuan(Object? value) {
     for (final item in value)
       if (item is Map)
         TujuanPengelolaan.fromJson(Map<String, dynamic>.from(item))
+      else if (item is num)
+        TujuanPengelolaan(id: item.toInt(), nama: '')
       else if (item != null)
         TujuanPengelolaan(nama: item.toString()),
   ];

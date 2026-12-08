@@ -13,6 +13,7 @@ import 'package:wiji_mobile/features/lahan/services/lahan_service.dart';
 import 'package:wiji_mobile/features/lahan/widgets/arsipkan_lahan_sheet.dart';
 import 'package:wiji_mobile/features/lahan/widgets/gambar_lahan.dart';
 import 'package:wiji_mobile/features/lahan/widgets/lencana_status_lahan.dart';
+import 'package:wiji_mobile/features/lahan/widgets/peta_lahan.dart';
 import 'package:wiji_mobile/features/pemeriksaan/screens/form_pesanan_screen.dart';
 import 'package:wiji_mobile/features/rekomendasi/screens/rekomendasi_screen.dart';
 
@@ -116,7 +117,7 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
     );
 
     if (berhasil == true && mounted) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     }
   }
 
@@ -129,8 +130,71 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
     if (berhasil == true && mounted) await _muat();
   }
 
-  void _hapusBelumTersedia() {
-    _beriTahu('Hapus lahan belum diaktifkan.');
+  Future<void> _konfirmasiHapus(Lahan lahan) async {
+    if (lahan.status != StatusLahan.draf || !lahan.dapatDihapus) {
+      _beriTahu('Hanya lahan draf tanpa riwayat yang bisa dihapus.');
+      return;
+    }
+
+    final setuju = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus lahan?'),
+        content: Text(
+          'Lahan "${lahan.nama}" akan dihapus permanen dan tidak bisa dipulihkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (setuju != true) return;
+
+    try {
+      await _service.hapus(lahan.id);
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (error) {
+      if (mounted) _beriTahu(error.message);
+    } catch (_) {
+      if (mounted) _beriTahu('Lahan belum bisa dihapus. Coba lagi.');
+    }
+  }
+
+  Future<void> _konfirmasiPulihkan(Lahan lahan) async {
+    final setuju = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Pulihkan lahan?'),
+        content: Text('Lahan "${lahan.nama}" akan kembali ke daftar aktif.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Pulihkan'),
+          ),
+        ],
+      ),
+    );
+    if (setuju != true) return;
+
+    try {
+      await _service.pulihkan(lahan.id);
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (error) {
+      if (mounted) _beriTahu(error.message);
+    } catch (_) {
+      if (mounted) _beriTahu('Lahan belum bisa dipulihkan. Coba lagi.');
+    }
   }
 
   void _beriTahu(String pesan) {
@@ -138,18 +202,39 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
   }
 
   void _bukaPeta(Lahan lahan) {
+    final latitude = lahan.latitude;
+    final longitude = lahan.longitude;
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Lokasi lahan'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(lahan.labelAlamat),
-            const SizedBox(height: WijiSpacing.sm),
-            Text(lahan.labelKoordinat),
-          ],
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (latitude != null && longitude != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: PetaLahan(
+                    mapKey: const Key('peta-detail-lahan'),
+                    height: 220,
+                    latitude: latitude,
+                    longitude: longitude,
+                  ),
+                ),
+                const SizedBox(height: WijiSpacing.sm),
+              ] else
+                const Padding(
+                  padding: EdgeInsets.only(bottom: WijiSpacing.sm),
+                  child: Text('Titik peta belum tersedia untuk lahan ini.'),
+                ),
+              Text(lahan.labelAlamat),
+              const SizedBox(height: WijiSpacing.xs),
+              Text(lahan.labelKoordinat),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -215,7 +300,7 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
           lahan: lahan,
           onPeta: () => _bukaPeta(lahan),
           onEdit: () => _bukaEdit(lahan),
-          onDelete: _hapusBelumTersedia,
+          onDelete: () => _konfirmasiHapus(lahan),
         ),
         Transform.translate(
           offset: const Offset(0, -24),
@@ -278,22 +363,27 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
           ),
           child: Row(
             children: [
-              if (!lahan.diarsipkan) ...[
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _konfirmasiArsip(lahan),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    icon: const Icon(Icons.archive_outlined, size: 18),
-                    label: const Text('Arsipkan'),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: lahan.diarsipkan
+                      ? () => _konfirmasiPulihkan(lahan)
+                      : () => _konfirmasiArsip(lahan),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
+                  icon: Icon(
+                    lahan.diarsipkan
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined,
+                    size: 18,
+                  ),
+                  label: Text(lahan.diarsipkan ? 'Pulihkan' : 'Arsipkan'),
                 ),
-                const SizedBox(width: WijiSpacing.xs),
-              ],
+              ),
+              const SizedBox(width: WijiSpacing.xs),
               TextButton.icon(
-                onPressed: _hapusBelumTersedia,
+                onPressed: () => _konfirmasiHapus(lahan),
                 style: TextButton.styleFrom(
                   foregroundColor: WijiColors.brick,
                   minimumSize: const Size(0, 48),

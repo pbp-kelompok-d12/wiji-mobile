@@ -34,11 +34,14 @@ class ServerPalsuLahan {
     }
 
     if (req.method == 'GET' && req.url.path == '/api/v1/lahan/') {
-      final arsip = req.url.queryParameters['arsip'] == '1';
+      final status = req.url.queryParameters['status'];
       final q = (req.url.queryParameters['q'] ?? '').toLowerCase();
 
       final hasil = lahan.where((item) {
-        if ((item['diarsipkan'] == true) != arsip) return false;
+        final diarsipkan = item['diarsipkan'] == true;
+        if (status == 'archived' && !diarsipkan) return false;
+        if (status == 'active' && diarsipkan) return false;
+        if (status == 'draft' && item['status'] != 'draft') return false;
         if (q.isEmpty) return true;
 
         final nama = (item['nama'] as String? ?? '').toLowerCase();
@@ -120,10 +123,13 @@ class ServerPalsuLahan {
             {
               'id': id,
               'nama': id == 1 ? 'Pangan keluarga' : 'Mengurangi erosi',
+              'slug': id == 1 ? 'pangan-keluarga' : 'mengurangi-erosi',
+              'deskripsi': '',
             },
         ],
         'foto': null,
         'diarsipkan': false,
+        'dapat_dihapus': true,
         'punya_koordinat':
             data['latitude'] != null && data['longitude'] != null,
         'status': data['latitude'] == null ? 'draft' : 'active',
@@ -142,6 +148,8 @@ class ServerPalsuLahan {
             {
               'id': idTujuan,
               'nama': idTujuan == 1 ? 'Pangan keluarga' : 'Mengurangi erosi',
+              'slug': idTujuan == 1 ? 'pangan-keluarga' : 'mengurangi-erosi',
+              'deskripsi': '',
             },
         ];
       }
@@ -177,6 +185,33 @@ class ServerPalsuLahan {
       return _json({'detail': 'Tidak ditemukan.'}, 404);
     }
 
+    final pulihkan = RegExp(r'^/api/v1/lahan/([^/]+)/pulihkan/$')
+        .firstMatch(req.url.path);
+    if (req.method == 'POST' && pulihkan != null) {
+      final id = pulihkan.group(1);
+      for (final item in lahan) {
+        if (item['id'] == id) {
+          item['diarsipkan'] = false;
+          item['status'] = 'active';
+          return _json(item);
+        }
+      }
+      return _json({'detail': 'Tidak ditemukan.'}, 404);
+    }
+
+    final hapus = RegExp(r'^/api/v1/lahan/([^/]+)/$').firstMatch(req.url.path);
+    if (req.method == 'DELETE' && hapus != null) {
+      final id = hapus.group(1);
+      final index = lahan.indexWhere((item) => item['id'] == id);
+      if (index == -1) return _json({'detail': 'Tidak ditemukan.'}, 404);
+      if (lahan[index]['status'] != 'draft' ||
+          lahan[index]['dapat_dihapus'] != true) {
+        return _json({'detail': 'Lahan ini tidak dapat dihapus.'}, 409);
+      }
+      lahan.removeAt(index);
+      return http.Response('', 204);
+    }
+
     final cocok = RegExp(r'^/api/v1/lahan/([^/]+)/$').firstMatch(req.url.path);
     if (req.method == 'GET' && cocok != null) {
       final id = cocok.group(1);
@@ -205,7 +240,10 @@ Map<String, dynamic> lahanContoh({
   double? luasM2 = 1200,
   bool diarsipkan = false,
   String status = 'active',
-  List<Object> tujuan = const ['Pangan keluarga'],
+  bool dapatDihapus = true,
+  List<Object> tujuan = const [
+    {'id': 1, 'nama': 'Pangan keluarga'},
+  ],
 }) => {
   'id': id,
   'nama': nama,
@@ -219,6 +257,7 @@ Map<String, dynamic> lahanContoh({
   'foto': null,
   'tujuan': tujuan,
   'punya_koordinat': true,
+  'dapat_dihapus': dapatDihapus,
   'diarsipkan': diarsipkan,
   'status': status,
   'dibuat_pada': '2026-09-28T09:00:00+07:00',

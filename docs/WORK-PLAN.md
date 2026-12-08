@@ -310,7 +310,7 @@ Kolom **CP1** di tabel endpoint: ✅ artinya harus udah jalan di PWS pas Checkpo
 
 | Method | Endpoint | Akses | Fungsi | CP1 |
 |---|---|---|---|---|
-| GET | `/api/v1/lahan/` | Pemilik | Lahan sendiri. `?arsip=1` buat yang diarsipkan, `?q=` cari nama | ✅ |
+| GET | `/api/v1/lahan/?status=active` | Pemilik | Lahan aktif dan draf; `?status=archived` buat arsip, `?q=` cari nama atau alamat | ✅ |
 | POST | `/api/v1/lahan/` | Pemilik | Tambah lahan | |
 | GET | `/api/v1/lahan/<uuid>/` | Pemilik | Detail lahan | ✅ |
 | PATCH | `/api/v1/lahan/<uuid>/` | Pemilik | Ubah lahan | |

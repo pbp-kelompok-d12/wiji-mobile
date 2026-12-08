@@ -11,10 +11,11 @@ class LahanService {
 
   /// Daftar lahan milik pengguna yang lagi login.
   ///
-  /// [arsip] true buat tab Arsip (`?arsip=1`), [q] buat cari nama atau alamat.
+  /// [arsip] true buat tab Arsip (`?status=archived`), [q] buat cari nama atau alamat.
   Future<List<Lahan>> daftar({bool arsip = false, String? q}) async {
-    final query = <String, String>{};
-    if (arsip) query['arsip'] = '1';
+    final query = <String, String>{
+      'status': arsip ? 'archived' : 'active',
+    };
 
     final kataKunci = q?.trim() ?? '';
     if (kataKunci.isNotEmpty) query['q'] = kataKunci;
@@ -45,6 +46,14 @@ class LahanService {
 
   Future<void> arsipkan(String id) async {
     await _api.post('lahan/$id/arsip/');
+  }
+
+  Future<void> pulihkan(String id) async {
+    await _api.post('lahan/$id/pulihkan/');
+  }
+
+  Future<void> hapus(String id) async {
+    await _api.delete('lahan/$id/');
   }
 
   Future<Lahan> tambah(Map<String, dynamic> data) async {

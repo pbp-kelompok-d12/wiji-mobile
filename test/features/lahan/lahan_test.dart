@@ -43,6 +43,15 @@ void main() {
     expect(draf.status, StatusLahan.draf);
   });
 
+  test('tujuan dari API tetap punya id ketika hanya menerima angka', () {
+    final lahan = Lahan.fromJson(
+      lahanContoh(tujuan: const [1, 2]),
+    );
+
+    expect(lahan.tujuan.map((item) => item.id), [1, 2]);
+    expect(lahan.labelTujuan, 'Belum dipilih');
+  });
+
   test('nilai kosong tetap aman ditampilkan', () {
     final lahan = Lahan.fromJson({
       'id': 'lahan-kosong',
@@ -82,11 +91,12 @@ void main() {
 
     final arsip = await server.service.daftar(arsip: true);
     expect(arsip.single.nama, 'Lahan Arsip');
-    expect(server.requests.last.url.queryParameters['arsip'], '1');
+    expect(server.requests.last.url.queryParameters['status'], 'archived');
 
     final cari = await server.service.daftar(q: '  kebun  ');
     expect(cari.single.nama, 'Kebun Lereng Cibodas');
     expect(server.requests.last.url.queryParameters['q'], 'kebun');
+    expect(server.requests.last.url.queryParameters['status'], 'active');
   });
 
   test('LahanService detail meneruskan error server', () async {
