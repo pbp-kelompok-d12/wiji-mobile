@@ -8,10 +8,9 @@ class LencanaStatusLahan extends StatelessWidget {
   final StatusLahan status;
 
   Color get _warna => switch (status) {
-    StatusLahan.dipesan => WijiColors.skyDeep,
-    StatusLahan.siapDipesan => WijiColors.moss,
-    StatusLahan.perluTitik => WijiColors.clay,
+    StatusLahan.aktif => WijiColors.moss,
     StatusLahan.draf => WijiColors.sunDeep,
+    StatusLahan.diarsipkan => WijiColors.inkSoft,
   };
 
   @override

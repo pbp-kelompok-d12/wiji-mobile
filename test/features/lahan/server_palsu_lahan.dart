@@ -1,0 +1,98 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:wiji_mobile/core/api/api_client.dart';
+import 'package:wiji_mobile/features/lahan/services/lahan_service.dart';
+
+/// Server Wiji bohongan khusus endpoint Modul A.
+class ServerPalsuLahan {
+  ServerPalsuLahan({List<Map<String, dynamic>>? lahan})
+    : lahan = lahan ?? [lahanContoh()];
+
+  List<Map<String, dynamic>> lahan;
+
+  /// Kalau true, semua request dibalas error server.
+  bool error = false;
+
+  final requests = <http.Request>[];
+
+  late final ApiClient api = ApiClient(
+    httpClient: MockClient(_jawab),
+    baseUrl: 'http://wiji.tes',
+  );
+
+  LahanService get service => LahanService(api: api);
+
+  http.Request? terakhir(String path) =>
+      requests.lastWhere((r) => r.url.path == '/api/v1/$path');
+
+  Future<http.Response> _jawab(http.Request req) async {
+    requests.add(req);
+    if (error) {
+      return _json({'detail': 'Server lagi gangguan.'}, 500);
+    }
+
+    if (req.method == 'GET' && req.url.path == '/api/v1/lahan/') {
+      final arsip = req.url.queryParameters['arsip'] == '1';
+      final q = (req.url.queryParameters['q'] ?? '').toLowerCase();
+
+      final hasil = lahan.where((item) {
+        if ((item['diarsipkan'] == true) != arsip) return false;
+        if (q.isEmpty) return true;
+
+        final nama = (item['nama'] as String? ?? '').toLowerCase();
+        final alamat = (item['alamat'] as String? ?? '').toLowerCase();
+        return nama.contains(q) || alamat.contains(q);
+      }).toList();
+
+      return _json(hasil);
+    }
+
+    final cocok = RegExp(r'^/api/v1/lahan/([^/]+)/$').firstMatch(req.url.path);
+    if (req.method == 'GET' && cocok != null) {
+      final id = cocok.group(1);
+      for (final item in lahan) {
+        if (item['id'] == id) return _json(item);
+      }
+      return _json({'detail': 'Tidak ditemukan.'}, 404);
+    }
+
+    return _json({'detail': 'Tidak ditemukan.'}, 404);
+  }
+
+  http.Response _json(Object data, [int status = 200]) => http.Response(
+    jsonEncode(data),
+    status,
+    headers: {'content-type': 'application/json'},
+  );
+}
+
+Map<String, dynamic> lahanContoh({
+  String id = 'b3f1c2d4-0000-4000-8000-000000000001',
+  String nama = 'Kebun Lereng Cibodas',
+  String alamat = 'Pacet, Cianjur',
+  String penggunaan = 'kebun',
+  String penggunaanLabel = 'Kebun',
+  double? luasM2 = 1200,
+  bool diarsipkan = false,
+  String status = 'active',
+  List<Object> tujuan = const ['Pangan keluarga'],
+}) => {
+  'id': id,
+  'nama': nama,
+  'alamat': alamat,
+  'latitude': -6.78,
+  'longitude': 107.05,
+  'luas_m2': luasM2,
+  'penggunaan': penggunaan,
+  'penggunaan_label': penggunaanLabel,
+  'kondisi': 'Tanah subur',
+  'foto': null,
+  'tujuan': tujuan,
+  'punya_koordinat': true,
+  'diarsipkan': diarsipkan,
+  'status': status,
+  'dibuat_pada': '2026-09-28T09:00:00+07:00',
+  'diperbarui_pada': '2026-09-29T09:00:00+07:00',
+};

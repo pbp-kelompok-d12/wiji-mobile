@@ -1,40 +1,155 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:wiji_mobile/core/api/api_client.dart';
 import 'package:wiji_mobile/core/theme/wiji_colors.dart';
 import 'package:wiji_mobile/core/theme/wiji_theme.dart';
 import 'package:wiji_mobile/core/widgets/pilihan_segmen.dart';
 import 'package:wiji_mobile/core/widgets/state_views.dart';
+import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/home/menu.dart';
 import 'package:wiji_mobile/features/home/widgets/module_scaffold.dart';
 import 'package:wiji_mobile/features/lahan/models/lahan.dart';
 import 'package:wiji_mobile/features/lahan/screens/detail_lahan_screen.dart';
 import 'package:wiji_mobile/features/lahan/screens/tambah_lahan_screen.dart';
+import 'package:wiji_mobile/features/lahan/services/lahan_service.dart';
+import 'package:wiji_mobile/features/lahan/widgets/gambar_lahan.dart';
 import 'package:wiji_mobile/features/lahan/widgets/lencana_status_lahan.dart';
 
 enum _BagianLahan { aktif, arsip }
 
 class DaftarLahanScreen extends StatefulWidget {
-  const DaftarLahanScreen({super.key, this.daftarLahan = daftarLahanContoh});
+  const DaftarLahanScreen({super.key, this.service});
 
-  final List<Lahan> daftarLahan;
+  /// Bisa diisi server palsu pas test. Kalau kosong, pakai `ApiClient` dari sesi.
+  final LahanService? service;
 
   @override
   State<DaftarLahanScreen> createState() => _DaftarLahanScreenState();
 }
 
 class _DaftarLahanScreenState extends State<DaftarLahanScreen> {
+  late final LahanService _service;
   late final PageController _pageController;
+  final _pencarian = TextEditingController();
+
   _BagianLahan _bagian = _BagianLahan.aktif;
+
+  List<Lahan>? _aktif;
+  List<Lahan>? _arsip;
+  String? _errorAktif;
+  String? _errorArsip;
+  String _kataKunci = '';
+
+  Timer? _timerCari;
+  int _versiAktif = 0;
+  int _versiArsip = 0;
 
   @override
   void initState() {
     super.initState();
+    _service = widget.service ?? LahanService(api: context.read<Sesi>().api);
     _pageController = PageController();
+    _muat(_BagianLahan.aktif);
   }
 
   @override
   void dispose() {
+    _timerCari?.cancel();
+    _pencarian.dispose();
     _pageController.dispose();
     super.dispose();
+  }
+
+  String _pesanError(Object error) {
+    return error is ApiException
+        ? error.message
+        : 'Data lahan belum bisa dimuat. Coba lagi.';
+  }
+
+  Future<void> _muat(_BagianLahan bagian) async {
+    final versi = bagian == _BagianLahan.aktif ? ++_versiAktif : ++_versiArsip;
+
+    setState(() {
+      if (bagian == _BagianLahan.aktif) {
+        _aktif = null;
+        _errorAktif = null;
+      } else {
+        _arsip = null;
+        _errorArsip = null;
+      }
+    });
+
+    try {
+      final data = await _service.daftar(
+        arsip: bagian == _BagianLahan.arsip,
+        q: _kataKunci,
+      );
+      if (!mounted) return;
+
+      final masihTerbaru = bagian == _BagianLahan.aktif
+          ? versi == _versiAktif
+          : versi == _versiArsip;
+      if (!masihTerbaru) return;
+
+      setState(() {
+        if (bagian == _BagianLahan.aktif) {
+          _aktif = data;
+        } else {
+          _arsip = data;
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      final masihTerbaru = bagian == _BagianLahan.aktif
+          ? versi == _versiAktif
+          : versi == _versiArsip;
+      if (!masihTerbaru) return;
+
+      setState(() {
+        if (bagian == _BagianLahan.aktif) {
+          _errorAktif = _pesanError(error);
+        } else {
+          _errorArsip = _pesanError(error);
+        }
+      });
+    }
+  }
+
+  void _cariLahan(String value) {
+    final kataKunci = value.trim();
+    if (kataKunci == _kataKunci) return;
+
+    setState(() {
+      _kataKunci = kataKunci;
+      _aktif = null;
+      _arsip = null;
+      _errorAktif = null;
+      _errorArsip = null;
+    });
+    _muat(_bagian);
+  }
+
+  void _onCariBerubah(String value) {
+    _timerCari?.cancel();
+
+    // Kalau kolomnya dikosongin, langsung muat ulang tanpa nunggu debounce.
+    if (value.trim().isEmpty) {
+      _cariLahan('');
+      return;
+    }
+
+    _timerCari = Timer(
+      const Duration(milliseconds: 400),
+      () => _cariLahan(value),
+    );
+  }
+
+  void _kirimCari(String value) {
+    _timerCari?.cancel();
+    _cariLahan(value);
   }
 
   void _pilihBagian(_BagianLahan bagian) {
@@ -47,23 +162,35 @@ class _DaftarLahanScreenState extends State<DaftarLahanScreen> {
     );
   }
 
-  void _bukaDetail(Lahan lahan) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => DetailLahanScreen(lahan: lahan)),
-    );
+  void _halamanBerubah(int index) {
+    final bagian = _BagianLahan.values[index];
+    if (bagian != _bagian) {
+      setState(() => _bagian = bagian);
+    }
+
+    final data = bagian == _BagianLahan.aktif ? _aktif : _arsip;
+    if (data == null) _muat(bagian);
   }
 
-  void _bukaTambah() {
-    Navigator.of(
-      context,
-    ).push<void>(MaterialPageRoute(builder: (_) => const TambahLahanScreen()));
+  Future<void> _bukaDetail(Lahan lahan) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => DetailLahanScreen(lahanId: lahan.id, service: _service),
+      ),
+    );
+    if (mounted) _muat(_bagian);
+  }
+
+  Future<void> _bukaTambah() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const TambahLahanScreen()),
+    );
+    if (mounted) _muat(_bagian);
   }
 
   @override
   Widget build(BuildContext context) {
-    final jumlahAktif = widget.daftarLahan
-        .where((lahan) => !lahan.diarsipkan)
-        .length;
+    final jumlahAktif = _aktif?.length;
     return ModuleScaffold(
       menu: WijiMenu.lahan,
       actions: [
@@ -80,16 +207,41 @@ class _DaftarLahanScreenState extends State<DaftarLahanScreen> {
       ],
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              WijiSpacing.lg,
+              WijiSpacing.sm,
+              WijiSpacing.lg,
+              0,
+            ),
+            child: TextField(
+              controller: _pencarian,
+              textInputAction: TextInputAction.search,
+              onChanged: _onCariBerubah,
+              onSubmitted: _kirimCari,
+              decoration: const InputDecoration(
+                hintText: 'Cari nama atau alamat lahan',
+                prefixIcon: Icon(Icons.search),
+                isDense: true,
+              ),
+            ),
+          ),
           PilihanSegmen<_BagianLahan>(
             pilihan: [
-              (_BagianLahan.aktif, 'Aktif · $jumlahAktif'),
-              (_BagianLahan.arsip, 'Arsip'),
+              (
+                _BagianLahan.aktif,
+                jumlahAktif == null ? 'Aktif' : 'Aktif · $jumlahAktif',
+              ),
+              (
+                _BagianLahan.arsip,
+                _arsip == null ? 'Arsip' : 'Arsip · ${_arsip!.length}',
+              ),
             ],
             terpilih: _bagian,
             onPilih: _pilihBagian,
             padding: const EdgeInsets.fromLTRB(
               WijiSpacing.lg,
-              WijiSpacing.sm,
+              WijiSpacing.md,
               WijiSpacing.lg,
               WijiSpacing.md,
             ),
@@ -97,12 +249,10 @@ class _DaftarLahanScreenState extends State<DaftarLahanScreen> {
           Expanded(
             child: PageView(
               controller: _pageController,
-              onPageChanged: (index) {
-                setState(() => _bagian = _BagianLahan.values[index]);
-              },
+              onPageChanged: _halamanBerubah,
               children: [
-                _isiDaftar(diarsipkan: false),
-                _isiDaftar(diarsipkan: true),
+                _isiDaftar(_BagianLahan.aktif),
+                _isiDaftar(_BagianLahan.arsip),
               ],
             ),
           ),
@@ -111,24 +261,52 @@ class _DaftarLahanScreenState extends State<DaftarLahanScreen> {
     );
   }
 
-  Widget _isiDaftar({required bool diarsipkan}) {
-    final lahan = widget.daftarLahan
-        .where((item) => item.diarsipkan == diarsipkan)
-        .toList();
-    if (lahan.isEmpty) {
+  Widget _isiDaftar(_BagianLahan bagian) {
+    final diarsipkan = bagian == _BagianLahan.arsip;
+    final data = diarsipkan ? _arsip : _aktif;
+    final error = diarsipkan ? _errorArsip : _errorAktif;
+
+    if (error != null) {
+      return ErrorView(message: error, onRetry: () => _muat(bagian));
+    }
+
+    if (data == null) {
+      return const LoadingView(message: 'Lagi ngambil lahan...');
+    }
+
+    if (data.isEmpty) {
+      if (diarsipkan) {
+        return const EmptyView(
+          icon: Icons.archive_outlined,
+          title: 'Arsip masih kosong',
+          message: 'Lahan yang diarsipkan akan muncul di sini.',
+        );
+      }
+
+      if (_kataKunci.isNotEmpty) {
+        return EmptyView(
+          icon: Icons.search_off,
+          title: 'Lahan nggak ditemukan',
+          message: 'Coba kata kunci lain atau hapus pencarian.',
+          action: OutlinedButton(
+            onPressed: () {
+              _pencarian.clear();
+              _cariLahan('');
+            },
+            child: const Text('Hapus pencarian'),
+          ),
+        );
+      }
+
       return EmptyView(
-        icon: diarsipkan ? Icons.archive_outlined : WijiMenu.lahan.icon,
-        title: diarsipkan ? 'Arsip masih kosong' : 'Belum ada lahan',
-        message: diarsipkan
-            ? 'Lahan yang diarsipkan akan muncul di sini.'
-            : 'Tambahkan lahan pertamamu untuk mulai mengelolanya.',
-        action: diarsipkan
-            ? null
-            : FilledButton.icon(
-                onPressed: _bukaTambah,
-                icon: const Icon(Icons.add),
-                label: const Text('Tambah lahan'),
-              ),
+        icon: WijiMenu.lahan.icon,
+        title: 'Belum ada lahan',
+        message: 'Tambahkan lahan pertamamu untuk mulai mengelolanya.',
+        action: FilledButton.icon(
+          onPressed: _bukaTambah,
+          icon: const Icon(Icons.add),
+          label: const Text('Tambah lahan'),
+        ),
       );
     }
 
@@ -140,10 +318,10 @@ class _DaftarLahanScreenState extends State<DaftarLahanScreen> {
         WijiSpacing.lg,
         WijiSpacing.lg,
       ),
-      itemCount: lahan.length,
+      itemCount: data.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
-        final item = lahan[index];
+        final item = data[index];
         return _BarisLahan(lahan: item, onTap: () => _bukaDetail(item));
       },
     );
@@ -168,7 +346,7 @@ class _BarisLahan extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: WijiSpacing.md),
             child: Row(
               children: [
-                _GambarLahan(lahan: lahan),
+                GambarLahan(lahan: lahan),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -182,7 +360,7 @@ class _BarisLahan extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${lahan.lokasi} · ${lahan.luas}',
+                        '${lahan.labelAlamat} · ${lahan.labelLuas}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -204,34 +382,3 @@ class _BarisLahan extends StatelessWidget {
   }
 }
 
-class _GambarLahan extends StatelessWidget {
-  const _GambarLahan({required this.lahan});
-
-  final Lahan lahan;
-
-  @override
-  Widget build(BuildContext context) {
-    final gambar = lahan.gambar;
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(16)),
-      child: SizedBox(
-        width: 52,
-        height: 52,
-        child: gambar == null
-            ? ColoredBox(
-                color: lahan.status == StatusLahan.perluTitik
-                    ? WijiColors.sand
-                    : WijiColors.paperDeep,
-                child: Icon(
-                  lahan.ikon,
-                  size: 22,
-                  color: lahan.status == StatusLahan.perluTitik
-                      ? WijiColors.clay
-                      : WijiColors.inkSoft,
-                ),
-              )
-            : Image.asset(gambar, fit: BoxFit.cover),
-      ),
-    );
-  }
-}
