@@ -45,4 +45,47 @@ class LahanService {
   Future<void> arsipkan(String id) async {
     await _api.post('lahan/$id/arsip/');
   }
+
+  Future<Lahan> tambah(Map<String, dynamic> data) async {
+    final hasil = await _api.post('lahan/', body: data);
+    if (hasil is! Map) {
+      throw ApiException('Lahan tidak dapat disimpan. Coba lagi.');
+    }
+    return Lahan.fromJson(Map<String, dynamic>.from(hasil));
+  }
+
+  Future<Lahan> ubah(String id, Map<String, dynamic> data) async {
+    final hasil = await _api.patch('lahan/$id/', body: data);
+    if (hasil is! Map) {
+      throw ApiException('Perubahan lahan tidak dapat disimpan. Coba lagi.');
+    }
+    return Lahan.fromJson(Map<String, dynamic>.from(hasil));
+  }
+
+  Future<List<TujuanPengelolaan>> tujuanPengelolaan() async {
+    final data = await _api.get('tujuan-pengelolaan/');
+    final hasil = _daftarPeta(
+      data,
+      pesan: 'Pilihan tujuan pengelolaan tidak dapat dibaca. Coba lagi.',
+    );
+    return [
+      for (final item in hasil)
+        if (item['aktif'] != false) TujuanPengelolaan.fromJson(item),
+    ];
+  }
+
+  List<Map<String, dynamic>> _daftarPeta(
+    dynamic data, {
+    required String pesan,
+  }) {
+    final items = data is Map ? data['results'] : data;
+    if (items is! List) throw ApiException(pesan);
+
+    final hasil = <Map<String, dynamic>>[];
+    for (final item in items) {
+      if (item is! Map) throw ApiException(pesan);
+      hasil.add(Map<String, dynamic>.from(item));
+    }
+    return hasil;
+  }
 }

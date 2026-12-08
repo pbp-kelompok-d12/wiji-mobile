@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wiji_mobile/core/theme/wiji_theme.dart';
@@ -215,6 +217,101 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TambahLahanScreen), findsOneWidget);
-    expect(find.text('Tambah Lahan'), findsOneWidget);
+    expect(find.text('Tambah lahan.', findRichText: true), findsOneWidget);
+    expect(find.text('Nama lahan'), findsOneWidget);
+    expect(find.text('Lokasi'), findsOneWidget);
+    expect(find.text('Penggunaan'), findsOneWidget);
+    expect(find.text('Luas'), findsOneWidget);
   });
+
+  testWidgets('tambah lahan menandai peta belum tersedia dan menyimpan', (
+    tester,
+  ) async {
+    final server = await bukaLayar(tester);
+
+    await tester.tap(find.byTooltip('Tambah lahan'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Sawah Cibodas');
+    expect(find.text('Peta belum tersedia'), findsOneWidget);
+
+    await tester.tap(find.text('Kebun'));
+    await tester.enterText(find.byType(TextFormField).last, '1.200');
+    await tester.tap(find.text('Simpan lahan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TambahLahanScreen), findsNothing);
+    expect(find.text('Sawah Cibodas'), findsOneWidget);
+    expect(find.text('Aktif · 3'), findsOneWidget);
+
+    final request = server.requests.lastWhere(
+      (item) => item.method == 'POST' && item.url.path == '/api/v1/lahan/',
+    );
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    expect(body['nama'], 'Sawah Cibodas');
+    expect(body['alamat'], isNull);
+    expect(body['latitude'], isNull);
+    expect(body['longitude'], isNull);
+    expect(body['luas_m2'], 1200);
+    expect(body['penggunaan'], 'kebun');
+  });
+
+  testWidgets(
+    'edit lahan memuat nilai awal dan kembali ke detail setelah simpan',
+    (tester) async {
+      final server = await bukaLayar(tester);
+
+      await tester.tap(find.text('Kebun Lereng Cibodas'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit lahan.', findRichText: true), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(find.byType(TextFormField).first)
+            .controller!
+            .text,
+        'Kebun Lereng Cibodas',
+      );
+      expect(
+        tester
+            .widget<TextFormField>(find.byType(TextFormField).last)
+            .controller!
+            .text,
+        '1.200',
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Kebun'))
+            .selected,
+        isTrue,
+      );
+
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'Kebun Cibodas Baru',
+      );
+      await tester.tap(find.text('Simpan lahan'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TambahLahanScreen), findsNothing);
+      expect(find.byType(DetailLahanScreen), findsOneWidget);
+      expect(find.text('Kebun Cibodas Baru'), findsOneWidget);
+
+      final request = server.requests.lastWhere(
+        (item) =>
+            item.method == 'PATCH' &&
+            item.url.path ==
+                '/api/v1/lahan/b3f1c2d4-0000-4000-8000-000000000001/',
+      );
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['nama'], 'Kebun Cibodas Baru');
+      expect(body['alamat'], 'Pacet, Cianjur');
+      expect(body['latitude'], -6.78);
+      expect(body['longitude'], 107.05);
+      expect(body['luas_m2'], 1200);
+      expect(body['penggunaan'], 'kebun');
+      expect(body['tujuan'], [1]);
+    },
+  );
 }

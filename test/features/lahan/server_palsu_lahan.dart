@@ -49,6 +49,76 @@ class ServerPalsuLahan {
       return _json(hasil);
     }
 
+    if (req.method == 'GET' && req.url.path == '/api/v1/tujuan-pengelolaan/') {
+      return _json([
+        {'id': 1, 'nama': 'Pangan keluarga', 'aktif': true},
+        {'id': 2, 'nama': 'Mengurangi erosi', 'aktif': true},
+      ]);
+    }
+
+    if (req.method == 'POST' && req.url.path == '/api/v1/lahan/') {
+      final data = Map<String, dynamic>.from(jsonDecode(req.body) as Map);
+      final penggunaan = data['penggunaan'] as String?;
+      final lahanBaru = <String, dynamic>{
+        ...data,
+        'id': 'lahan-baru',
+        'penggunaan_label': switch (penggunaan) {
+          'sawah' => 'Sawah',
+          'kebun' => 'Kebun',
+          'pekarangan' => 'Pekarangan',
+          'ladang' => 'Ladang',
+          'tambak' => 'Tambak',
+          'lainnya' => 'Lainnya',
+          _ => 'Belum diisi',
+        },
+        'tujuan': [
+          for (final id in data['tujuan'] as List? ?? const [])
+            {
+              'id': id,
+              'nama': id == 1 ? 'Pangan keluarga' : 'Mengurangi erosi',
+            },
+        ],
+        'foto': null,
+        'diarsipkan': false,
+        'punya_koordinat':
+            data['latitude'] != null && data['longitude'] != null,
+        'status': data['latitude'] == null ? 'draft' : 'active',
+      };
+      lahan.add(lahanBaru);
+      return _json(lahanBaru, 201);
+    }
+
+    final ubah = RegExp(r'^/api/v1/lahan/([^/]+)/$').firstMatch(req.url.path);
+    if (req.method == 'PATCH' && ubah != null) {
+      final id = ubah.group(1);
+      final data = Map<String, dynamic>.from(jsonDecode(req.body) as Map);
+      if (data['tujuan'] is List) {
+        data['tujuan'] = [
+          for (final idTujuan in data['tujuan'] as List)
+            {
+              'id': idTujuan,
+              'nama': idTujuan == 1 ? 'Pangan keluarga' : 'Mengurangi erosi',
+            },
+        ];
+      }
+      data['penggunaan_label'] = switch (data['penggunaan']) {
+        'sawah' => 'Sawah',
+        'kebun' => 'Kebun',
+        'pekarangan' => 'Pekarangan',
+        'ladang' => 'Ladang',
+        'tambak' => 'Tambak',
+        'lainnya' => 'Lainnya',
+        _ => 'Belum diisi',
+      };
+      for (final item in lahan) {
+        if (item['id'] == id) {
+          item.addAll(data);
+          return _json(item);
+        }
+      }
+      return _json({'detail': 'Tidak ditemukan.'}, 404);
+    }
+
     final arsip = RegExp(r'^/api/v1/lahan/([^/]+)/arsip/$')
         .firstMatch(req.url.path);
     if (req.method == 'POST' && arsip != null) {

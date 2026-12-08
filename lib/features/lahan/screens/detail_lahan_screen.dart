@@ -7,6 +7,7 @@ import 'package:wiji_mobile/core/widgets/state_views.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/hasil/screens/daftar_hasil_screen.dart';
 import 'package:wiji_mobile/features/lahan/models/lahan.dart';
+import 'package:wiji_mobile/features/lahan/screens/tambah_lahan_screen.dart';
 import 'package:wiji_mobile/features/lahan/services/lahan_service.dart';
 import 'package:wiji_mobile/features/lahan/widgets/arsipkan_lahan_sheet.dart';
 import 'package:wiji_mobile/features/lahan/widgets/gambar_lahan.dart';
@@ -77,8 +78,13 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
     }
   }
 
-  void _bukaEditBelumTersedia() {
-    _beriTahu('Form edit lahan belum tersedia.');
+  Future<void> _bukaEdit(Lahan lahan) async {
+    final berhasil = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => TambahLahanScreen(lahan: lahan, service: _service),
+      ),
+    );
+    if (berhasil == true && mounted) await _muat();
   }
 
   void _hapusBelumTersedia() {
@@ -163,7 +169,12 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        _HeaderLahan(lahan: lahan, onPeta: () => _bukaPeta(lahan)),
+        _HeaderLahan(
+          lahan: lahan,
+          onPeta: () => _bukaPeta(lahan),
+          onEdit: () => _bukaEdit(lahan),
+          onDelete: _hapusBelumTersedia,
+        ),
         Transform.translate(
           offset: const Offset(0, -24),
           child: Container(
@@ -244,7 +255,7 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
               ),
               const SizedBox(width: WijiSpacing.xs),
               FilledButton.icon(
-                onPressed: _bukaEditBelumTersedia,
+                onPressed: () => _bukaEdit(lahan),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -261,10 +272,17 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
 }
 
 class _HeaderLahan extends StatelessWidget {
-  const _HeaderLahan({required this.lahan, required this.onPeta});
+  const _HeaderLahan({
+    required this.lahan,
+    required this.onPeta,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final Lahan lahan;
   final VoidCallback onPeta;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -313,21 +331,7 @@ class _HeaderLahan extends StatelessWidget {
             right: WijiSpacing.md,
             child: PopupMenuButton<String>(
               tooltip: 'Lainnya',
-              onSelected: (aksi) {
-                if (aksi == 'edit') {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Form edit lahan belum tersedia.'),
-                    ),
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Hapus lahan belum diaktifkan.'),
-                    ),
-                  );
-                }
-              },
+              onSelected: (aksi) => aksi == 'edit' ? onEdit() : onDelete(),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'edit', child: Text('Edit')),
                 PopupMenuItem(value: 'delete', child: Text('Delete')),

@@ -183,7 +183,9 @@ class _DaftarLahanScreenState extends State<DaftarLahanScreen> {
 
   Future<void> _bukaTambah() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => const TambahLahanScreen()),
+      MaterialPageRoute(
+        builder: (_) => TambahLahanScreen(service: _service),
+      ),
     );
     if (mounted) _muat(_bagian);
   }
