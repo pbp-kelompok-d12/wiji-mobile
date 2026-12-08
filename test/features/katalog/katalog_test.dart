@@ -33,31 +33,34 @@ Map<String, dynamic> _sampleTanamanJson({
 }) => {
   'id': id,
   'nama': nama,
-  'nama_ilmiah': 'Chrysopogon zizanioides',
+  'nama_latin': 'Chrysopogon zizanioides',
   'jenis': jenis,
+  'fitoremediasi': jenis == 'fitoremediasi',
   'fungsi': 'Menyerap logam berat dan menahan erosi tanah.',
   'deskripsi': 'Rumput berakar dalam yang kuat untuk stabilisasi lereng.',
-  'kondisi_tumbuh': 'pH 5.5 - 7.5, cahaya matahari penuh.',
-  'risiko': 'Perlu pemangkasan berkala.',
+  'kondisi_pertumbuhan': 'pH 5.5 - 7.5, cahaya matahari penuh.',
+  'kontaminan_ditangani': jenis == 'fitoremediasi' ? 'Timbal (Pb)' : '',
+  'risiko_penggunaan': 'Perlu pemangkasan berkala.',
+  'sumber_penelitian': 'FAO EcoCrop',
   'tersedia_di_indonesia': lokal,
   'diarsipkan': diarsipkan,
-  'tujuan': [
+  'tujuan_pengelolaan': [
     {'id': 1, 'slug': 'fitoremediasi-logam', 'nama': 'Fitoremediasi Logam'},
   ],
   'kemampuan_kontaminan': [
     {
-      'jenis_kontaminan_id': 10,
-      'nama': 'Timbal (Pb)',
-      'efektivitas': 'Tinggi',
-      'catatan': 'Akumulasi pada sistem perakaran.',
+      'id': 1,
+      'kontaminan_id': 10,
+      'kontaminan': 'Timbal (Pb)',
+      'tingkat_efektivitas': 'Tinggi',
+      'catatan_khusus': 'Akumulasi pada sistem perakaran.',
     },
   ],
   'referensi': [
     {
-      'judul': 'Vetiver System Applications',
-      'penulis': 'Truong, P.',
-      'tahun': 2008,
-      'url': 'https://example.org/vetiver',
+      'id': 1,
+      'sumber_literatur': 'Vetiver System Applications',
+      'tautan': 'https://example.org/vetiver',
     },
   ],
 };
@@ -186,8 +189,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(DetailTanamanScreen), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Timbal (Pb)'), 200);
-        expect(find.text('Timbal (Pb)'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Akumulasi pada sistem perakaran.'),
+          200,
+        );
+        expect(find.text('Timbal (Pb)'), findsAtLeastNWidgets(1));
         await tester.scrollUntilVisible(
           find.text('Vetiver System Applications'),
           200,
@@ -232,12 +238,20 @@ void main() {
           'Bambu',
         );
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'Nama ilmiah *'),
+          find.widgetWithText(TextFormField, 'Nama ilmiah'),
           'Bambusa vulgaris',
         );
         await tester.enterText(
           find.widgetWithText(TextFormField, 'Fungsi utama *'),
           'Menahan erosi tebing sungai.',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Deskripsi *'),
+          'Bambu berumpun kuat untuk penahan lereng.',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Kondisi tumbuh *'),
+          'pH 5.5 - 7.0, iklim tropis lembap.',
         );
 
         await tester.scrollUntilVisible(
@@ -248,6 +262,8 @@ void main() {
             matching: find.byType(Scrollable),
           ).first,
         );
+        await tester.ensureVisible(find.text('Simpan Tanaman'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Simpan Tanaman'));
         await tester.pumpAndSettle();
 
