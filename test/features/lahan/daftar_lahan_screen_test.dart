@@ -133,15 +133,79 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DetailLahanScreen), findsOneWidget);
+    expect(find.textContaining('PACET, CIANJUR'), findsOneWidget);
+    await tester.tap(find.text('Peta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lokasi lahan'), findsOneWidget);
     expect(find.text('Pacet, Cianjur'), findsOneWidget);
     expect(find.text('-6,780000, 107,050000'), findsOneWidget);
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
     expect(find.text('Kebun'), findsOneWidget);
     expect(find.text('Tanah subur'), findsOneWidget);
     expect(find.text('Pangan keluarga'), findsOneWidget);
+    expect(find.text('Cuaca dan iklim'), findsOneWidget);
+    expect(find.text('Data iklim belum tersedia'), findsOneWidget);
+    expect(find.text('TENTANG LAHAN'), findsOneWidget);
+    expect(find.text('Arsipkan'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
     expect(
       server.requests.last.url.path,
       '/api/v1/lahan/b3f1c2d4-0000-4000-8000-000000000001/',
     );
+  });
+
+  testWidgets('arsipkan perlu konfirmasi lalu memindahkan lahan ke arsip', (
+    tester,
+  ) async {
+    final server = await bukaLayar(tester);
+
+    await tester.tap(find.text('Kebun Lereng Cibodas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Arsipkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Arsipkan Kebun Lereng Cibodas?'), findsOneWidget);
+    expect(find.text('Nggak jadi'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Arsipkan'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Arsipkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DetailLahanScreen), findsNothing);
+    expect(find.text('Aktif · 1'), findsOneWidget);
+    expect(
+      server
+          .terakhir('lahan/b3f1c2d4-0000-4000-8000-000000000001/arsip/')!
+          .url
+          .path,
+      '/api/v1/lahan/b3f1c2d4-0000-4000-8000-000000000001/arsip/',
+    );
+
+    await tester.tap(find.text('Arsip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kebun Lereng Cibodas'), findsOneWidget);
+    expect(find.text('Arsip · 2'), findsOneWidget);
+  });
+
+  testWidgets('gagal mengarsipkan menampilkan error dan tidak menutup sheet', (
+    tester,
+  ) async {
+    final server = await bukaLayar(tester);
+
+    await tester.tap(find.text('Kebun Lereng Cibodas'));
+    await tester.pumpAndSettle();
+    server.error = true;
+
+    await tester.tap(find.text('Arsipkan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Arsipkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Server lagi gangguan.'), findsOneWidget);
+    expect(find.text('Arsipkan Kebun Lereng Cibodas?'), findsOneWidget);
+    expect(find.byType(DetailLahanScreen), findsOneWidget);
   });
 
   testWidgets('tombol plus membuka halaman tambah', (tester) async {

@@ -41,4 +41,8 @@ class LahanService {
 
     return Lahan.fromJson(Map<String, dynamic>.from(data));
   }
+
+  Future<void> arsipkan(String id) async {
+    await _api.post('lahan/$id/arsip/');
+  }
 }

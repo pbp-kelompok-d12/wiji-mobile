@@ -3,13 +3,16 @@ import 'package:provider/provider.dart';
 import 'package:wiji_mobile/core/api/api_client.dart';
 import 'package:wiji_mobile/core/theme/wiji_colors.dart';
 import 'package:wiji_mobile/core/theme/wiji_theme.dart';
-import 'package:wiji_mobile/core/widgets/bar_atas.dart';
 import 'package:wiji_mobile/core/widgets/state_views.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
+import 'package:wiji_mobile/features/hasil/screens/daftar_hasil_screen.dart';
 import 'package:wiji_mobile/features/lahan/models/lahan.dart';
 import 'package:wiji_mobile/features/lahan/services/lahan_service.dart';
+import 'package:wiji_mobile/features/lahan/widgets/arsipkan_lahan_sheet.dart';
 import 'package:wiji_mobile/features/lahan/widgets/gambar_lahan.dart';
 import 'package:wiji_mobile/features/lahan/widgets/lencana_status_lahan.dart';
+import 'package:wiji_mobile/features/pemeriksaan/screens/form_pesanan_screen.dart';
+import 'package:wiji_mobile/features/rekomendasi/screens/rekomendasi_screen.dart';
 
 class DetailLahanScreen extends StatefulWidget {
   const DetailLahanScreen({super.key, required this.lahanId, this.service});
@@ -46,29 +49,98 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
       final data = await _service.detail(widget.lahanId);
       if (!mounted) return;
       setState(() => _lahan = data);
-    } catch (error) {
+    } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _error = error is ApiException
-            ? error.message
-            : 'Detail lahan belum bisa dimuat. Coba lagi.';
-      });
+      setState(() => _error = error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Detail lahan belum bisa dimuat. Coba lagi.');
     }
+  }
+
+  Future<void> _konfirmasiArsip(Lahan lahan) async {
+    final berhasil = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: WijiColors.paper,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => ArsipkanLahanSheet(
+        lahan: lahan,
+        onConfirm: () => _service.arsipkan(lahan.id),
+      ),
+    );
+
+    if (berhasil == true && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _bukaEditBelumTersedia() {
+    _beriTahu('Form edit lahan belum tersedia.');
+  }
+
+  void _hapusBelumTersedia() {
+    _beriTahu('Hapus lahan belum diaktifkan.');
+  }
+
+  void _beriTahu(String pesan) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
+  }
+
+  void _bukaPeta(Lahan lahan) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Lokasi lahan'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(lahan.labelAlamat),
+            const SizedBox(height: WijiSpacing.sm),
+            Text(lahan.labelKoordinat),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _bukaPesanan(Lahan lahan) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => FormPesananScreen(lahanId: lahan.id)),
+    );
+  }
+
+  void _bukaHasil() {
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const DaftarHasilScreen()));
+  }
+
+  void _bukaRekomendasi() {
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const RekomendasiScreen()));
   }
 
   @override
   Widget build(BuildContext context) {
+    final lahan = _lahan;
     return Scaffold(
       backgroundColor: WijiColors.paper,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const BarAtas(label: 'DETAIL LAHAN'),
-            Expanded(child: _isi()),
-          ],
-        ),
+      body: Column(
+        children: [
+          Expanded(child: _isi()),
+          if (lahan != null && _error == null) _aksiBawah(lahan),
+        ],
       ),
     );
   }
@@ -76,63 +148,446 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
   Widget _isi() {
     final error = _error;
     if (error != null) {
-      return ErrorView(message: error, onRetry: _muat);
+      return SafeArea(
+        child: ErrorView(message: error, onRetry: _muat),
+      );
     }
 
     final lahan = _lahan;
     if (lahan == null) {
-      return const LoadingView(message: 'Lagi ngambil detail lahan...');
+      return const SafeArea(
+        child: LoadingView(message: 'Lagi ngambil detail lahan...'),
+      );
     }
 
     return ListView(
-      padding: const EdgeInsets.all(WijiSpacing.lg),
+      padding: EdgeInsets.zero,
       children: [
-        GambarLahan(
-          lahan: lahan,
-          lebar: double.infinity,
-          tinggi: 220,
-          radius: 24,
-          ukuranIkon: 56,
-        ),
-        const SizedBox(height: WijiSpacing.lg),
-        Text(lahan.nama, style: WijiFont.display(28, tinggi: 1.15)),
-        const SizedBox(height: WijiSpacing.sm),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: LencanaStatusLahan(status: lahan.status),
-        ),
-        const SizedBox(height: WijiSpacing.lg),
-        _BarisDetail(label: 'Alamat', value: lahan.labelAlamat),
-        _BarisDetail(label: 'Koordinat', value: lahan.labelKoordinat),
-        _BarisDetail(label: 'Luas', value: lahan.labelLuas),
-        _BarisDetail(label: 'Penggunaan', value: lahan.penggunaanLabel),
-        _BarisDetail(label: 'Kondisi', value: lahan.labelKondisi),
-        _BarisDetail(label: 'Tujuan', value: lahan.labelTujuan),
-        if (lahan.diarsipkan) ...[
-          const SizedBox(height: WijiSpacing.lg),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              color: WijiColors.paperDeep,
-              borderRadius: WijiTheme.radius,
+        _HeaderLahan(lahan: lahan, onPeta: () => _bukaPeta(lahan)),
+        Transform.translate(
+          offset: const Offset(0, -24),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: WijiColors.paper,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Padding(
-              padding: EdgeInsets.all(WijiSpacing.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(
+                WijiSpacing.lg,
+                WijiSpacing.lg,
+                WijiSpacing.lg,
+                WijiSpacing.md,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.archive_outlined, color: WijiColors.inkSoft),
-                  SizedBox(width: WijiSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      'Lahan ini ada di arsip. Pulihkan dulu kalau mau dipakai lagi.',
-                    ),
+                  _RingkasanLahan(lahan: lahan),
+                  const SizedBox(height: WijiSpacing.lg),
+                  _AksiModul(
+                    onPesanan: () => _bukaPesanan(lahan),
+                    onHasil: _bukaHasil,
+                    onRekomendasi: _bukaRekomendasi,
                   ),
+                  const SizedBox(height: WijiSpacing.lg),
+                  const _CuacaLahan(),
+                  const Divider(height: WijiSpacing.lg),
+                  _TentangLahan(lahan: lahan),
                 ],
               ),
             ),
           ),
-        ],
+        ),
       ],
+    );
+  }
+
+  Widget _aksiBawah(Lahan lahan) {
+    return SafeArea(
+      top: false,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: WijiColors.paper,
+          border: Border(top: BorderSide(color: WijiColors.line)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            WijiSpacing.md,
+            WijiSpacing.sm,
+            WijiSpacing.md,
+            WijiSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              if (!lahan.diarsipkan) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _konfirmasiArsip(lahan),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    icon: const Icon(Icons.archive_outlined, size: 18),
+                    label: const Text('Arsipkan'),
+                  ),
+                ),
+                const SizedBox(width: WijiSpacing.xs),
+              ],
+              TextButton.icon(
+                onPressed: _hapusBelumTersedia,
+                style: TextButton.styleFrom(
+                  foregroundColor: WijiColors.brick,
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('Delete'),
+              ),
+              const SizedBox(width: WijiSpacing.xs),
+              FilledButton.icon(
+                onPressed: _bukaEditBelumTersedia,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Edit'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderLahan extends StatelessWidget {
+  const _HeaderLahan({required this.lahan, required this.onPeta});
+
+  final Lahan lahan;
+  final VoidCallback onPeta;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top + WijiSpacing.md;
+    return SizedBox(
+      height: 270,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GambarLahan(
+            lahan: lahan,
+            lebar: double.infinity,
+            tinggi: 270,
+            radius: 0,
+            ukuranIkon: 64,
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  WijiColors.forest.withValues(alpha: .4),
+                  Colors.transparent,
+                ],
+                stops: const [0, .6],
+              ),
+            ),
+          ),
+          Positioned(
+            top: top,
+            left: WijiSpacing.md,
+            child: IconButton.filled(
+              onPressed: () => Navigator.of(context).maybePop(),
+              tooltip: 'Kembali',
+              style: IconButton.styleFrom(
+                backgroundColor: WijiColors.white,
+                foregroundColor: WijiColors.ink,
+                fixedSize: const Size(44, 44),
+              ),
+              icon: const Icon(Icons.arrow_back, size: 20),
+            ),
+          ),
+          Positioned(
+            top: top,
+            right: WijiSpacing.md,
+            child: PopupMenuButton<String>(
+              tooltip: 'Lainnya',
+              onSelected: (aksi) {
+                if (aksi == 'edit') {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Form edit lahan belum tersedia.'),
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Hapus lahan belum diaktifkan.'),
+                    ),
+                  );
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('Edit')),
+                PopupMenuItem(value: 'delete', child: Text('Delete')),
+              ],
+              child: const CircleAvatar(
+                radius: 22,
+                backgroundColor: WijiColors.white,
+                foregroundColor: WijiColors.ink,
+                child: Icon(Icons.more_horiz),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 40,
+            right: WijiSpacing.md,
+            child: Material(
+              color: WijiColors.forest.withValues(alpha: .78),
+              borderRadius: const BorderRadius.all(Radius.circular(24)),
+              child: InkWell(
+                onTap: onPeta,
+                borderRadius: const BorderRadius.all(Radius.circular(24)),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: WijiSpacing.md,
+                    vertical: WijiSpacing.sm,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.map_outlined,
+                        color: WijiColors.white,
+                        size: 16,
+                      ),
+                      SizedBox(width: WijiSpacing.xs),
+                      Text(
+                        'Peta',
+                        style: TextStyle(
+                          color: WijiColors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingkasanLahan extends StatelessWidget {
+  const _RingkasanLahan({required this.lahan});
+
+  final Lahan lahan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${lahan.labelAlamat} · ${lahan.labelLuas}'.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: WijiColors.moss,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+            const SizedBox(width: WijiSpacing.sm),
+            LencanaStatusLahan(status: lahan.status),
+          ],
+        ),
+        const SizedBox(height: WijiSpacing.sm),
+        Text(lahan.nama, style: WijiFont.display(26, tinggi: 1.15)),
+      ],
+    );
+  }
+}
+
+class _AksiModul extends StatelessWidget {
+  const _AksiModul({
+    required this.onPesanan,
+    required this.onHasil,
+    required this.onRekomendasi,
+  });
+
+  final VoidCallback onPesanan;
+  final VoidCallback onHasil;
+  final VoidCallback onRekomendasi;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _AksiModulItem(
+            label: 'Pesanan',
+            icon: Icons.science_outlined,
+            warna: WijiColors.sky,
+            ikonWarna: WijiColors.skyDeep,
+            onTap: onPesanan,
+          ),
+        ),
+        Expanded(
+          child: _AksiModulItem(
+            label: 'Hasil tanah',
+            icon: Icons.description_outlined,
+            warna: WijiColors.sand,
+            ikonWarna: WijiColors.clay,
+            onTap: onHasil,
+          ),
+        ),
+        Expanded(
+          child: _AksiModulItem(
+            label: 'Rekomendasi',
+            icon: Icons.eco_outlined,
+            warna: WijiColors.leaf,
+            ikonWarna: WijiColors.mossDeep,
+            onTap: onRekomendasi,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AksiModulItem extends StatelessWidget {
+  const _AksiModulItem({
+    required this.label,
+    required this.icon,
+    required this.warna,
+    required this.ikonWarna,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color warna;
+  final Color ikonWarna;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: WijiTheme.radius,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: WijiSpacing.xs),
+            child: Column(
+              children: [
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: warna,
+                    borderRadius: const BorderRadius.all(Radius.circular(20)),
+                  ),
+                  child: Icon(icon, color: ikonWarna, size: 24),
+                ),
+                const SizedBox(height: WijiSpacing.xs),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CuacaLahan extends StatelessWidget {
+  const _CuacaLahan();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: WijiColors.white,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.wb_sunny_outlined, color: WijiColors.ink),
+        ),
+        const SizedBox(width: WijiSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Cuaca dan iklim', style: WijiFont.display(15)),
+              const SizedBox(height: 2),
+              const Text(
+                'Data iklim belum tersedia',
+                style: TextStyle(color: WijiColors.inkSoft, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TentangLahan extends StatelessWidget {
+  const _TentangLahan({required this.lahan});
+
+  final Lahan lahan;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: WijiTheme.kartu,
+      child: Padding(
+        padding: const EdgeInsets.all(WijiSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'TENTANG LAHAN',
+              style: TextStyle(
+                color: WijiColors.inkSoft,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+              ),
+            ),
+            const Divider(height: WijiSpacing.md),
+            _BarisDetail(label: 'Penggunaan', value: lahan.penggunaanLabel),
+            const Divider(height: WijiSpacing.md),
+            _BarisDetail(label: 'Kondisi umum', value: lahan.labelKondisi),
+            const Divider(height: WijiSpacing.md),
+            _BarisDetail(label: 'Tujuan pengelolaan', value: lahan.labelTujuan),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -146,23 +601,26 @@ class _BarisDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: WijiSpacing.md),
+      padding: const EdgeInsets.symmetric(vertical: WijiSpacing.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 104,
+          Expanded(
             child: Text(
               label,
-              style: const TextStyle(color: WijiColors.inkSoft),
+              style: const TextStyle(color: WijiColors.inkSoft, fontSize: 13),
             ),
           ),
           const SizedBox(width: WijiSpacing.md),
-          Expanded(
+          Flexible(
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(fontWeight: FontWeight.w600, height: 1.45),
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                height: 1.4,
+              ),
             ),
           ),
         ],

@@ -49,6 +49,20 @@ class ServerPalsuLahan {
       return _json(hasil);
     }
 
+    final arsip = RegExp(r'^/api/v1/lahan/([^/]+)/arsip/$')
+        .firstMatch(req.url.path);
+    if (req.method == 'POST' && arsip != null) {
+      final id = arsip.group(1);
+      for (final item in lahan) {
+        if (item['id'] == id) {
+          item['diarsipkan'] = true;
+          item['status'] = 'archived';
+          return _json(item);
+        }
+      }
+      return _json({'detail': 'Tidak ditemukan.'}, 404);
+    }
+
     final cocok = RegExp(r'^/api/v1/lahan/([^/]+)/$').firstMatch(req.url.path);
     if (req.method == 'GET' && cocok != null) {
       final id = cocok.group(1);
