@@ -267,6 +267,7 @@ docs/...  ─┘
 Analisis pemakaian AI dicatat per modul di folder [`docs/ai-disclosure/`](docs/ai-disclosure/). Tiap berkas ngerangkum alat dan bentuk bantuan AI serta peninjauan hasilnya, dan tingkat detailnya ngikutin pengalaman tiap modul.
 
 - [Modul B: Pemesanan Pemeriksaan](docs/ai-disclosure/modul-b.md)
+- [Modul C: Hasil Pemeriksaan Tanah](docs/ai-disclosure/modul-c.md)
 - [Modul E: Recommendations and Management Plans](docs/ai-disclosure/modul-e.md)
 
 Penanggung jawab modul lain nambahin berkasnya sendiri di folder yang sama (`modul-a.md`, `modul-c.md`, dan `modul-d.md`).
