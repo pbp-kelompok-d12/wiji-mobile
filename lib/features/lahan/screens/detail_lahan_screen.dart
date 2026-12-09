@@ -390,7 +390,7 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
                 icon: const Icon(Icons.delete_outline, size: 18),
-                label: const Text('Delete'),
+                label: const Text('Hapus'),
               ),
               const SizedBox(width: WijiSpacing.xs),
               FilledButton.icon(
@@ -400,7 +400,7 @@ class _DetailLahanScreenState extends State<DetailLahanScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
                 icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Edit'),
+                label: const Text('Ubah'),
               ),
             ],
           ),
@@ -472,8 +472,8 @@ class _HeaderLahan extends StatelessWidget {
               tooltip: 'Lainnya',
               onSelected: (aksi) => aksi == 'edit' ? onEdit() : onDelete(),
               itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit')),
-                PopupMenuItem(value: 'delete', child: Text('Delete')),
+                PopupMenuItem(value: 'edit', child: Text('Ubah')),
+                PopupMenuItem(value: 'delete', child: Text('Hapus')),
               ],
               child: const CircleAvatar(
                 radius: 22,
