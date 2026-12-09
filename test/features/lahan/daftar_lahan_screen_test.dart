@@ -183,8 +183,8 @@ void main() {
     expect(find.text('Cuaca dan iklim'), findsOneWidget);
     expect(find.text('TENTANG LAHAN'), findsOneWidget);
     expect(find.text('Arsipkan'), findsOneWidget);
-    expect(find.text('Delete'), findsOneWidget);
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Hapus'), findsOneWidget);
+    expect(find.text('Ubah'), findsOneWidget);
     expect(
       server.requests
           .lastWhere((request) => request.url.path.startsWith('/api/v1/lahan/'))
@@ -261,7 +261,7 @@ void main() {
 
     await tester.tap(find.text('Lahan Draf Hapus'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
     expect(find.text('Hapus lahan?'), findsOneWidget);
 
@@ -381,10 +381,10 @@ void main() {
 
       await tester.tap(find.text('Kebun Lereng Cibodas'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.text('Ubah'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Edit lahan.', findRichText: true), findsOneWidget);
+      expect(find.text('Ubah lahan.', findRichText: true), findsOneWidget);
       expect(
         tester
             .widget<TextFormField>(find.byType(TextFormField).first)

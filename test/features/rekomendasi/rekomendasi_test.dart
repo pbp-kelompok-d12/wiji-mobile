@@ -466,7 +466,8 @@ void main() {
 
       expect(find.text('Temuan kontaminan'), findsOneWidget);
       expect(find.text('Timbal (Pb)'), findsOneWidget);
-      expect(find.textContaining('380.000000 mg/kg'), findsOneWidget);
+      expect(find.textContaining('380 mg/kg'), findsOneWidget);
+      expect(find.textContaining('380.000000'), findsNothing);
     });
   });
 
