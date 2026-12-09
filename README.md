@@ -4,7 +4,7 @@
 
 **Kelompok:** D12 · **Kelas:** PBP-D · **Tema:** Sustainable Living · **Subtema:** Sustainable Soil and Land Management
 
-**Repo web (Django):** [pbp-kelompok-d12/wiji](https://github.com/pbp-kelompok-d12/wiji) · **Desain Figma:** [Tab UI Mobile](https://www.figma.com/design/B4eTABpgEN98udSKNps3DU/Wiji?node-id=440-20) · **APK:** [unduh wiji.apk](https://github.com/pbp-kelompok-d12/wiji-mobile/releases/latest/download/wiji.apk)
+**Repo web (Django):** [pbp-kelompok-d12/wiji](https://github.com/pbp-kelompok-d12/wiji) · **Desain Figma:** [Tab UI Mobile](https://www.figma.com/design/B4eTABpgEN98udSKNps3DU/Wiji?node-id=440-20) · **APK:** [unduh wiji.apk](https://github.com/pbp-kelompok-d12/wiji-mobile/releases/latest/download/wiji.apk) · **Video promosi:** [YouTube](https://www.youtube.com/watch?v=bVDzaEzhYdI)
 
 ## Tentang Aplikasi
 
@@ -13,6 +13,14 @@
 Aplikasi ini **nggak punya database sendiri**. Semua data tetap disimpan di [proyek web Wiji](https://github.com/pbp-kelompok-d12/wiji) (Django), terus diambil dan dikirim lewat API Django REST Framework. Jadi apa pun yang diubah di HP langsung keliatan di web, dan sebaliknya.
 
 Nama **Wiji** dari bahasa Jawa, artinya benih.
+
+## Video Promosi
+
+[![Video promosi Wiji](https://img.youtube.com/vi/bVDzaEzhYdI/maxresdefault.jpg)](https://www.youtube.com/watch?v=bVDzaEzhYdI)
+
+Tonton di YouTube: https://www.youtube.com/watch?v=bVDzaEzhYdI
+
+Satu video (±2 menit) yang nunjukin web sama aplikasi HP sekaligus. Ceritanya sawah yang rusak abis banjir, terus gimana pemilik lahan, admin, dan petugas pakai Wiji dari daftar lahan, pesan pemeriksaan, ambil sampel, baca hasil, sampai dapet rekomendasi dan rencana tanam.
 
 ## Anggota Kelompok
 
@@ -201,7 +209,7 @@ Di emulator Android, `127.0.0.1` itu emulatornya sendiri, makanya pakai `10.0.2.
 
 ## Bikin dan Rilis APK
 
-APK dibikin GitHub Actions (`.github/workflows/apk.yml`). Bitrise nggak dipakai, sesuai arahan dosen (layanannya berbayar).
+APK dibikin GitHub Actions (`.github/workflows/apk.yml`).
 
 - Tiap PR ke `main`: `flutter analyze`, `flutter test`, terus build APK. Kalau ada yang gagal, PR-nya ketahuan merah sebelum di-merge. APK hasil build-nya bisa diunduh di halaman run (bagian Artifacts).
 - Rilis: buka tab **Actions** → **APK** → **Run workflow**, isi versi baru (misal `v1.0.1`). APK-nya masuk ke [Releases](https://github.com/pbp-kelompok-d12/wiji-mobile/releases) dengan nama `wiji.apk`, dan tautan unduh di atas otomatis ngarah ke rilis terbaru.
@@ -236,6 +244,7 @@ assets/images/         # logo dan foto buat layar pembuka, masuk, dan daftar
 assets/icon/           # logo Wiji buat ikon aplikasi
 assets/fonts/          # font dari desain (Plus Jakarta Sans, Bricolage Grotesque, Fraunces) plus lisensi OFL
 test/                  # test ApiClient, login, beranda, navigasi, dan Modul B
+docs/                  # rencana kerja dan AI disclosure
 ```
 
 ## Alur Kerja Tim
@@ -251,9 +260,18 @@ docs/...  ─┘
 - Pesan commit pakai gaya conventional commit (`feat:`, `fix:`, `docs:`, `test:`, `style:`, `chore:`).
 - Endpoint API dikerjain di repo proyek web, alurnya sama: branch dari `main`, PR ke `main`.
 
+## AI Disclosure
+
+Analisis pemakaian AI dicatat per modul di folder [`docs/ai-disclosure/`](docs/ai-disclosure/). Tiap berkas ngerangkum alat dan bentuk bantuan AI serta peninjauan hasilnya, dan tingkat detailnya ngikutin pengalaman tiap modul.
+
+- [Modul B: Pemesanan Pemeriksaan](docs/ai-disclosure/modul-b.md)
+
+Penanggung jawab modul lain nambahin berkasnya sendiri di folder yang sama (`modul-a.md`, `modul-c.md`, `modul-d.md`, `modul-e.md`).
+
 ## Tautan
 
 - Repo web (Django dan API DRF): https://github.com/pbp-kelompok-d12/wiji
 - Rencana kerja: [docs/WORK-PLAN.md](docs/WORK-PLAN.md)
 - Figma: [Wiji — tab UI Mobile](https://www.figma.com/design/B4eTABpgEN98udSKNps3DU/Wiji?node-id=440-20)
 - APK: [unduh wiji.apk](https://github.com/pbp-kelompok-d12/wiji-mobile/releases/latest/download/wiji.apk) · [semua rilis](https://github.com/pbp-kelompok-d12/wiji-mobile/releases)
+- Video promosi: https://www.youtube.com/watch?v=bVDzaEzhYdI
