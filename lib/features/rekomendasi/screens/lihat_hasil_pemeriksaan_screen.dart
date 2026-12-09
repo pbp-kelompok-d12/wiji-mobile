@@ -4,6 +4,7 @@ import 'package:wiji_mobile/core/theme/wiji_colors.dart';
 import 'package:wiji_mobile/core/widgets/state_views.dart';
 import 'package:wiji_mobile/features/hasil/models/detail_hasil.dart';
 import 'package:wiji_mobile/features/hasil/services/hasil_service.dart';
+import 'package:wiji_mobile/core/utils/angka.dart';
 
 class LihatHasilPemeriksaanScreen extends StatefulWidget {
   const LihatHasilPemeriksaanScreen({
@@ -102,7 +103,7 @@ class _LihatHasilPemeriksaanScreenState
               ? [const Text('Belum ada pengukuran unsur hara.')]
               : [
                   for (final item in detail.unsurHara)
-                    _baris(item.nama, '${item.nilai} ${item.satuan}'),
+                    _baris(item.nama, '${angkaRapi(item.nilai)} ${item.satuan}'),
                 ],
         ),
         const SizedBox(height: 12),
@@ -171,15 +172,18 @@ class _LihatHasilPemeriksaanScreenState
   );
 
   String _angka(double? value, String unit) =>
-      value == null ? 'Belum diisi' : '${value.toStringAsFixed(2)} $unit';
+      value == null ? 'Belum diisi' : '${angkaRapi(value)} $unit';
 
   String _nilaiKontaminan(TemuanKontaminan item) {
     if (item.status == 'terdeteksi') {
-      return '${item.statusLabel} · ${item.nilai ?? 'Nilai tidak dicatat'} ${item.satuan}';
+      final nilai = item.nilai;
+      return nilai == null
+          ? '${item.statusLabel} · Nilai tidak dicatat'
+          : '${item.statusLabel} · ${angkaRapi(nilai)} ${item.satuan}';
     }
     final batas = item.batasDeteksi == null
         ? ''
-        : ' (batas ${item.batasDeteksi} ${item.satuan})';
+        : ' (batas ${angkaRapi(item.batasDeteksi!)} ${item.satuan})';
     return '${item.statusLabel}$batas';
   }
 }

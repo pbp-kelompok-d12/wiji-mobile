@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wiji_mobile/core/api/api_client.dart';
 import 'package:wiji_mobile/features/hasil/models/detail_hasil.dart';
 import 'package:wiji_mobile/features/hasil/services/hasil_service.dart';
+import 'package:wiji_mobile/core/utils/angka.dart';
 
 class KelolaKontaminanScreen extends StatefulWidget {
   const KelolaKontaminanScreen({
@@ -116,8 +117,9 @@ class _KelolaKontaminanScreenState extends State<KelolaKontaminanScreen> {
     final satuan = item.satuan == 'ug/kg' ? 'µg/kg' : item.satuan;
     return [
       item.statusLabel,
-      if (item.nilai != null) '${item.nilai} $satuan',
-      if (item.batasDeteksi != null) 'Batas deteksi ${item.batasDeteksi} $satuan',
+      if (item.nilai != null) '${angkaRapi(item.nilai!)} $satuan',
+      if (item.batasDeteksi != null)
+        'Batas deteksi ${angkaRapi(item.batasDeteksi!)} $satuan',
       if (item.metode.isNotEmpty) 'Metode ${item.metode}',
       if (item.catatan.isNotEmpty) item.catatan,
     ].join('\n');

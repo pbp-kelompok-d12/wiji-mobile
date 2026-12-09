@@ -44,10 +44,15 @@ class _KatalogScreenState extends State<KatalogScreen> {
   bool _hanyaFavorit = false;
   bool _lihatArsip = false;
 
+  bool get _cekAdminSaatIni =>
+      widget.isAdmin || (bacaSesiOpsional(context)?.akun?.isAdmin ?? false);
+
   @override
   void initState() {
     super.initState();
-    _service = widget.service ?? KatalogService();
+    _service =
+        widget.service ??
+        KatalogService(apiClient: bacaSesiOpsional(context)?.api);
     _muatAwal();
   }
 
@@ -82,17 +87,18 @@ class _KatalogScreenState extends State<KatalogScreen> {
     });
 
     try {
+      final isAdmin = _cekAdminSaatIni;
       final hasil = await _service.ambilDaftarTanaman(
         query: _searchController.text,
         tujuanSlug: _selectedTujuanSlug,
         jenis: _selectedJenis,
         hanyaLokal: _hanyaLokal,
-        arsip: widget.isAdmin && _lihatArsip,
+        arsip: isAdmin && _lihatArsip,
       );
       if (!mounted) return;
 
       // Pengunjung tidak boleh melihat tanaman yang diarsipkan.
-      final tersaring = widget.isAdmin
+      final tersaring = isAdmin
           ? hasil
           : hasil.where((t) => !t.diarsipkan).toList();
 
@@ -150,7 +156,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
       MaterialPageRoute(
         builder: (_) => DetailTanamanScreen(
           tanamanId: tanaman.id,
-          isAdmin: widget.isAdmin,
+          isAdmin: _cekAdminSaatIni,
           service: _service,
           daftarTujuan: _daftarTujuan,
         ),
@@ -177,9 +183,13 @@ class _KatalogScreenState extends State<KatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin =
+        widget.isAdmin ||
+        (bacaSesiOpsional(context, listen: true)?.akun?.isAdmin ?? false);
+
     return ModuleScaffold(
       menu: WijiMenu.katalog,
-      floatingActionButton: widget.isAdmin
+      floatingActionButton: isAdmin
           ? FloatingActionButton.extended(
               onPressed: _bukaFormTambah,
               backgroundColor: WijiColors.forest,
@@ -213,7 +223,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
             onToggleFavorit: (val) {
               setState(() => _hanyaFavorit = val);
             },
-            isAdmin: widget.isAdmin,
+            isAdmin: isAdmin,
             lihatArsip: _lihatArsip,
             onToggleArsip: (val) {
               setState(() => _lihatArsip = val);
@@ -226,7 +236,6 @@ class _KatalogScreenState extends State<KatalogScreen> {
               _muatTanaman();
             },
           ),
-          const Divider(height: 1),
           Expanded(child: _buildContent()),
         ],
       ),
@@ -270,7 +279,12 @@ class _KatalogScreenState extends State<KatalogScreen> {
         return RefreshIndicator(
           onRefresh: _muatTanaman,
           child: ListView.separated(
-            padding: const EdgeInsets.all(WijiSpacing.md),
+            padding: const EdgeInsets.fromLTRB(
+              WijiSpacing.lg,
+              WijiSpacing.sm,
+              WijiSpacing.lg,
+              WijiSpacing.lg,
+            ),
             itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(height: WijiSpacing.sm),
             itemBuilder: (context, index) {
@@ -327,34 +341,33 @@ class _FilterPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: WijiColors.white,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          WijiSpacing.md,
-          WijiSpacing.md,
-          WijiSpacing.md,
-          WijiSpacing.sm,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: searchController,
-              onChanged: onSearchChanged,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Cari nama, nama ilmiah, atau fungsi...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: searchController.text.isNotEmpty
-                    ? IconButton(
-                        tooltip: 'Hapus pencarian',
-                        onPressed: onClearSearch,
-                        icon: const Icon(Icons.close),
-                      )
-                    : null,
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        WijiSpacing.lg,
+        0,
+        WijiSpacing.lg,
+        WijiSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: searchController,
+            onChanged: onSearchChanged,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Cari nama, nama ilmiah, atau fungsi...',
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+              suffixIcon: searchController.text.isNotEmpty
+                  ? IconButton(
+                      tooltip: 'Hapus pencarian',
+                      onPressed: onClearSearch,
+                      icon: const Icon(Icons.close),
+                    )
+                  : null,
             ),
+          ),
             const SizedBox(height: WijiSpacing.sm),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -416,7 +429,6 @@ class _FilterPanel extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
+      );
   }
 }

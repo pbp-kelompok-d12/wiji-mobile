@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wiji_mobile/core/api/api_client.dart';
 import 'package:wiji_mobile/core/theme/wiji_theme.dart';
+import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/katalog/models/tanaman.dart';
 import 'package:wiji_mobile/features/katalog/screens/detail_tanaman_screen.dart';
 import 'package:wiji_mobile/features/katalog/screens/katalog_screen.dart';
@@ -30,31 +33,34 @@ Map<String, dynamic> _sampleTanamanJson({
 }) => {
   'id': id,
   'nama': nama,
-  'nama_ilmiah': 'Chrysopogon zizanioides',
+  'nama_latin': 'Chrysopogon zizanioides',
   'jenis': jenis,
+  'fitoremediasi': jenis == 'fitoremediasi',
   'fungsi': 'Menyerap logam berat dan menahan erosi tanah.',
   'deskripsi': 'Rumput berakar dalam yang kuat untuk stabilisasi lereng.',
-  'kondisi_tumbuh': 'pH 5.5 - 7.5, cahaya matahari penuh.',
-  'risiko': 'Perlu pemangkasan berkala.',
+  'kondisi_pertumbuhan': 'pH 5.5 - 7.5, cahaya matahari penuh.',
+  'kontaminan_ditangani': jenis == 'fitoremediasi' ? 'Timbal (Pb)' : '',
+  'risiko_penggunaan': 'Perlu pemangkasan berkala.',
+  'sumber_penelitian': 'FAO EcoCrop',
   'tersedia_di_indonesia': lokal,
   'diarsipkan': diarsipkan,
-  'tujuan': [
+  'tujuan_pengelolaan': [
     {'id': 1, 'slug': 'fitoremediasi-logam', 'nama': 'Fitoremediasi Logam'},
   ],
   'kemampuan_kontaminan': [
     {
-      'jenis_kontaminan_id': 10,
-      'nama': 'Timbal (Pb)',
-      'efektivitas': 'Tinggi',
-      'catatan': 'Akumulasi pada sistem perakaran.',
+      'id': 1,
+      'kontaminan_id': 10,
+      'kontaminan': 'Timbal (Pb)',
+      'tingkat_efektivitas': 'Tinggi',
+      'catatan_khusus': 'Akumulasi pada sistem perakaran.',
     },
   ],
   'referensi': [
     {
-      'judul': 'Vetiver System Applications',
-      'penulis': 'Truong, P.',
-      'tahun': 2008,
-      'url': 'https://example.org/vetiver',
+      'id': 1,
+      'sumber_literatur': 'Vetiver System Applications',
+      'tautan': 'https://example.org/vetiver',
     },
   ],
 };
@@ -183,8 +189,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(DetailTanamanScreen), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Timbal (Pb)'), 200);
-        expect(find.text('Timbal (Pb)'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Akumulasi pada sistem perakaran.'),
+          200,
+        );
+        expect(find.text('Timbal (Pb)'), findsAtLeastNWidgets(1));
         await tester.scrollUntilVisible(
           find.text('Vetiver System Applications'),
           200,
@@ -229,12 +238,20 @@ void main() {
           'Bambu',
         );
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'Nama ilmiah *'),
+          find.widgetWithText(TextFormField, 'Nama ilmiah'),
           'Bambusa vulgaris',
         );
         await tester.enterText(
           find.widgetWithText(TextFormField, 'Fungsi utama *'),
           'Menahan erosi tebing sungai.',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Deskripsi *'),
+          'Bambu berumpun kuat untuk penahan lereng.',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Kondisi tumbuh *'),
+          'pH 5.5 - 7.0, iklim tropis lembap.',
         );
 
         await tester.scrollUntilVisible(
@@ -245,10 +262,49 @@ void main() {
             matching: find.byType(Scrollable),
           ).first,
         );
+        await tester.ensureVisible(find.text('Simpan Tanaman'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Simpan Tanaman'));
         await tester.pumpAndSettle();
 
         expect(find.byType(KatalogScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'KatalogScreen otomatis aktifkan mode admin dari Sesi di Provider',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({'wiji_token': 'admin-token'});
+        final api = _clientWith((request) async {
+          if (request.url.path == '/api/v1/auth/me/') {
+            return _json({
+              'id': 1,
+              'username': 'admin',
+              'nama': 'Admin Wiji',
+              'email': 'admin@wiji.id',
+              'peran': 'admin',
+              'peran_label': 'Admin',
+              'inisial': 'AW',
+            }, 200);
+          }
+          if (request.url.path == '/api/v1/tujuan-pengelolaan/') {
+            return _json([], 200);
+          }
+          return _json([_sampleTanamanJson()], 200);
+        });
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<Sesi>(
+            create: (_) =>
+                Sesi(api: api, jedaPembuka: Duration.zero)..pulihkan(),
+            child: _wrapApp(const KatalogScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Akar Wangi'), findsOneWidget);
+        expect(find.text('Arsip'), findsOneWidget);
+        expect(find.text('Tambah'), findsOneWidget);
       },
     );
   });

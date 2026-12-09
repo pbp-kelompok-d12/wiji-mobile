@@ -6,6 +6,7 @@ import 'package:wiji_mobile/core/theme/wiji_theme.dart';
 import 'package:wiji_mobile/features/auth/screens/daftar_screen.dart';
 import 'package:wiji_mobile/features/auth/sesi.dart';
 import 'package:wiji_mobile/features/auth/widgets/auth_layout.dart';
+import 'package:wiji_mobile/features/katalog/screens/katalog_screen.dart';
 
 /// Halaman masuk. Habis berhasil nggak perlu pindah halaman sendiri,
 /// `GerbangSesi` otomatis ganti ke beranda.
@@ -136,6 +137,18 @@ class _MasukScreenState extends State<MasukScreen> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: WijiSpacing.sm),
+              OutlinedButton.icon(
+                onPressed: _loading
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const KatalogScreen(),
+                        ),
+                      ),
+                icon: const Icon(Icons.local_florist_outlined),
+                label: const Text('Lihat katalog tanpa masuk'),
               ),
             ],
           ),

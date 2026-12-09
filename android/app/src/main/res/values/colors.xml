@@ -2,4 +2,5 @@
 <resources>
     <!-- Hijau hutan Wiji, sama kayak WijiColors.forest -->
     <color name="wiji_forest">#142019</color>
+    <color name="ic_launcher_background">#F6F4EE</color>
 </resources>

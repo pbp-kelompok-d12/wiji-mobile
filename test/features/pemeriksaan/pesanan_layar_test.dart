@@ -249,7 +249,8 @@ void main() {
 
     await ketuk(tester, find.text('Mulai proses'));
     expect(isiRequest(server, 'tugas/12/lanjut/'), {'ke': 'diproses'});
-    expect(find.textContaining('diisi lewat tab Hasil'), findsOneWidget);
+    // Pas Diproses, tombolnya ganti jadi pintu ke form hasil Modul C.
+    expect(find.widgetWithText(FilledButton, 'Isi hasil'), findsOneWidget);
   });
 
   group('pilih lahan kalau lahannya banyak', () {

@@ -230,7 +230,7 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            BarAtas(label: _modeEdit ? 'EDIT LAHAN' : 'LAHAN BARU'),
+            BarAtas(label: _modeEdit ? 'UBAH LAHAN' : 'LAHAN BARU'),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 WijiSpacing.lg,
@@ -240,7 +240,7 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
               ),
               child: Text.rich(
                 TextSpan(
-                  text: _modeEdit ? 'Edit ' : 'Tambah ',
+                  text: _modeEdit ? 'Ubah ' : 'Tambah ',
                   children: [
                     TextSpan(text: 'lahan.', style: WijiFont.miring()),
                   ],

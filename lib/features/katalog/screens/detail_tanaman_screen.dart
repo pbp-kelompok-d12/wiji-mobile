@@ -40,7 +40,9 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
   @override
   void initState() {
     super.initState();
-    _service = widget.service ?? KatalogService();
+    _service =
+        widget.service ??
+        KatalogService(apiClient: bacaSesiOpsional(context)?.api);
     _muatDetail();
   }
 
@@ -171,6 +173,10 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin =
+        widget.isAdmin ||
+        (bacaSesiOpsional(context, listen: true)?.akun?.isAdmin ?? false);
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -196,7 +202,7 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
                 );
               },
             ),
-            if (widget.isAdmin && _tanaman != null)
+            if (isAdmin && _tanaman != null)
               IconButton(
                 tooltip: 'Ubah tanaman',
                 onPressed: _mutating ? null : _bukaFormUbah,
@@ -204,12 +210,12 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
               ),
           ],
         ),
-        body: _buildBody(context),
+        body: _buildBody(context, isAdmin: isAdmin),
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  Widget _buildBody(BuildContext context, {required bool isAdmin}) {
     if (_loading) {
       return const LoadingView(message: 'Lagi ngambil detail tanaman...');
     }
@@ -338,7 +344,10 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
                 : 'Belum ada info kondisi tumbuh.',
           ),
           const SizedBox(height: WijiSpacing.md),
-          _KontaminanSection(items: tanaman.kemampuanKontaminan),
+          _KontaminanSection(
+            items: tanaman.kemampuanKontaminan,
+            ringkasan: tanaman.kontaminanDitangani,
+          ),
           const SizedBox(height: WijiSpacing.md),
           _InfoSection(
             title: 'Risiko & Kehati-hatian',
@@ -349,8 +358,11 @@ class _DetailTanamanScreenState extends State<DetailTanamanScreen> {
                 : 'Tidak ada catatan risiko khusus.',
           ),
           const SizedBox(height: WijiSpacing.md),
-          _ReferensiSection(items: tanaman.referensi),
-          if (widget.isAdmin) ...[
+          _ReferensiSection(
+            items: tanaman.referensi,
+            sumberPenelitian: tanaman.sumberPenelitian,
+          ),
+          if (isAdmin) ...[
             const SizedBox(height: WijiSpacing.lg),
             Text(
               'Kelola Tanaman (Admin)',
@@ -470,13 +482,18 @@ class _InfoSection extends StatelessWidget {
 }
 
 class _KontaminanSection extends StatelessWidget {
-  const _KontaminanSection({required this.items});
+  const _KontaminanSection({
+    required this.items,
+    this.ringkasan = '',
+  });
 
   final List<KemampuanKontaminan> items;
+  final String ringkasan;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final adaRingkasan = ringkasan.trim().isNotEmpty;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(WijiSpacing.md),
@@ -500,14 +517,18 @@ class _KontaminanSection extends StatelessWidget {
               ],
             ),
             const SizedBox(height: WijiSpacing.sm),
-            if (items.isEmpty)
+            if (adaRingkasan) ...[
+              Text(ringkasan.trim(), style: textTheme.bodyMedium),
+              if (items.isNotEmpty) const SizedBox(height: WijiSpacing.sm),
+            ],
+            if (items.isEmpty && !adaRingkasan)
               Text(
                 'Belum ada data kemampuan penanganan kontaminan.',
                 style: textTheme.bodyMedium?.copyWith(
                   color: WijiColors.inkSoft,
                 ),
               )
-            else
+            else if (items.isNotEmpty)
               Column(
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
@@ -556,13 +577,18 @@ class _KontaminanSection extends StatelessWidget {
 }
 
 class _ReferensiSection extends StatelessWidget {
-  const _ReferensiSection({required this.items});
+  const _ReferensiSection({
+    required this.items,
+    this.sumberPenelitian = '',
+  });
 
   final List<ReferensiTanaman> items;
+  final String sumberPenelitian;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final adaSumber = sumberPenelitian.trim().isNotEmpty;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(WijiSpacing.md),
@@ -586,14 +612,18 @@ class _ReferensiSection extends StatelessWidget {
               ],
             ),
             const SizedBox(height: WijiSpacing.sm),
-            if (items.isEmpty)
+            if (adaSumber) ...[
+              Text(sumberPenelitian.trim(), style: textTheme.bodyMedium),
+              if (items.isNotEmpty) const Divider(height: WijiSpacing.md),
+            ],
+            if (items.isEmpty && !adaSumber)
               Text(
                 'Belum ada referensi tercatat.',
                 style: textTheme.bodyMedium?.copyWith(
                   color: WijiColors.inkSoft,
                 ),
               )
-            else
+            else if (items.isNotEmpty)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
